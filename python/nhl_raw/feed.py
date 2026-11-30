@@ -797,6 +797,9 @@ def build_pbp(
     rosters = parse_game_rosters(pbp_raw)
     if include_shifts and shifts:
         df = integrate_shifts(df, shifts, rosters, home_abbr, away_abbr)
+        # the shift CHANGE rows are bound in after parse_plays set game_id, so they carried it null
+        # (fastRhockey #93): every row of this frame is this game
+        df = df.with_columns(game_id=pl.lit(int(game_id), dtype=pl.Int64))
         # Score LOCF over the time-sorted frame (leading nulls -> 0).
         df = df.with_columns(
             home_score=pl.col("home_score").fill_null(strategy="forward").fill_null(0),
