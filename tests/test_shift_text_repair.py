@@ -56,7 +56,9 @@ def test_double_and_triple_encoded_names_are_repaired(name):
 
 @pytest.mark.parametrize(
     "value",
-    [*NAMES, "São Paulo", "Toronto", "", "Ã alone", "Ãx", "Montréal MontrÃ©al", None, 3],
+    [*NAMES, "São Paulo", "Toronto", "", "Ã alone", "Ãx", "Montréal MontrÃ©al", None, 3]
+    # correct strings that do round-trip, but only to IPA / Hebrew / N'Ko
+    + ["CAFÉ’S", "Ö’Brien", "Straß–Weg"],
 )
 def test_text_that_does_not_round_trip_is_left_alone(value):
     # correct accents, ASCII, mixed correct + broken text and non-strings are fixed points

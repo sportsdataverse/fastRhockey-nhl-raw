@@ -4,8 +4,9 @@
 cp1252 / latin-1 and encoded again: ``"Montréal Canadiens"`` arrives as
 ``"MontrÃ©al Canadiens"`` and ``"Slafkovský"`` as ``"SlafkovskÃ½"``. A string is repaired only
 when every character maps back to one byte (latin-1, or cp1252 for 0x80-0x9F) and those bytes
-decode as UTF-8 holding a non-ASCII character. A correctly accented name fails that round trip and
-is returned unchanged, as is a string mixing correct and broken text. Port of fastRhockey's
+decode as UTF-8, and the result's non-ASCII characters are Latin, Greek or Cyrillic letters or common
+punctuation. A correctly accented name fails that round trip and is returned unchanged, as is a
+string mixing correct and broken text. Port of fastRhockey's
 ``.fix_mojibake()`` (``R/nhl_game_shifts.R``).
 """
 
@@ -19,6 +20,19 @@ _CP1252 = {
     0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B,
     0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F,
 }  # fmt: skip
+
+# Unicode blocks a repaired string may produce: Latin-1 Supplement + Latin Extended-A/B, Greek,
+# Cyrillic, Latin Extended Additional, General Punctuation, Currency Symbols, Letterlike Symbols.
+# A correct string that happens to round-trip ("CAFÉ’S") yields IPA, Hebrew, N'Ko and the like.
+_OK_BLOCKS = (
+    (0x00A0, 0x024F),
+    (0x0370, 0x03FF),
+    (0x0400, 0x04FF),
+    (0x1E00, 0x1EFF),
+    (0x2000, 0x206F),
+    (0x20A0, 0x20CF),
+    (0x2100, 0x214F),
+)
 
 # shift-row fields holding a comma-joined list of names: repaired name by name, so one name the
 # round trip refuses (a correct accent) does not keep its neighbours broken
@@ -39,22 +53,32 @@ def _undo(s: str) -> str | None:
         else:
             return None
     try:
-        out = b.decode("utf-8")
+        return b.decode("utf-8")
     except UnicodeDecodeError:
         return None
-    return None if out.isascii() else out
+
+
+def _plausible(s: str) -> bool:
+    hi = [ord(c) for c in s if ord(c) >= 128]
+    return bool(hi) and all(any(lo <= o <= up for lo, up in _OK_BLOCKS) for o in hi)
 
 
 def fix_mojibake(value: object) -> object:
-    """Repair one double-encoded string (repeated, at most three times); anything else is returned as is."""
+    """Repair one double-encoded string; anything else is returned as is.
+
+    Up to three encodings are unwound (an intermediate step may hold C1 controls) and the deepest
+    plausible result is kept, or the string as it was. Same rule as fastRhockey's ``.fix_mojibake()``.
+    """
     if not isinstance(value, str):
         return value
+    best, v = value, value
     for _ in range(3):
-        fixed = _undo(value)
-        if fixed is None:
+        v = _undo(v)
+        if v is None:
             break
-        value = fixed
-    return value
+        if _plausible(v):
+            best = v
+    return best
 
 
 def repair_shift_rows(rows: list[dict] | None) -> list[dict] | None:
