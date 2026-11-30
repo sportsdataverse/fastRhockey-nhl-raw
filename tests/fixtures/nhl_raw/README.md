@@ -26,3 +26,13 @@ Provenance: copied verbatim from `sportsdataverse/fastRhockey-nhl-raw@main`
 header, both teams' ids/names/score, two forwards and one defenseman a side (one of them the
 unspaced `"J.Kulich"` the API sends) and all four goalies. `test_boxscore_player_names.py`
 parses it. The same file is fastRhockey's `tests/testthat/fixtures/nhl/boxscore_2026020305.json`.
+
+## Double-encoded shift names (game 2025020004, TOR at MTL, 2025-10-08)
+
+- `shiftcharts_2025020004.json.gz`: the `api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId=2025020004`
+  response captured 2026-11-30, gzipped. The endpoint serves Montreal's team name and some player
+  names double-encoded (UTF-8 read as cp1252 / latin-1 and encoded again).
+- `shifts_stored_2025020004.json.gz`: the `shifts` block of `nhl/json/raw/2025020004.json` as committed
+  on 2026-05-29 (`44cd0765b`), gzipped: the stored CHANGE rows a `--from-raw` rebuild repairs.
+
+`tests/test_shift_text_repair.py` uses both.

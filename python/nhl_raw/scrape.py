@@ -22,6 +22,7 @@ from nhl_raw.boxscore import parse_boxscore
 from nhl_raw.feed import build_pbp, parse_game_rosters
 from nhl_raw.fetch import FetchError, fetch_endpoint
 from nhl_raw.shifts import nhl_game_shifts
+from nhl_raw.text import repair_shift_rows
 
 _GAME_TYPE = {1: "PR", 2: "R", 3: "P", 4: "A"}
 
@@ -156,7 +157,8 @@ def rebuild_final_from_raw(game_id: int, *, out_dir: str | Path = "nhl/json", xg
         raw.get("boxscore_raw"),
         raw.get("landing_raw"),
         raw.get("right_rail_raw"),
-        raw.get("shifts"),
+        # captures taken before the ingestion repair hold shiftcharts' double-encoded names
+        repair_shift_rows(raw.get("shifts")),
         int(game_id),
         xg=xg,
     )

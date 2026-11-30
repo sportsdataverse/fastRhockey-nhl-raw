@@ -19,6 +19,7 @@ import requests
 
 from nhl_raw.boxscore import parse_boxscore
 from nhl_raw.fetch import _UA, FetchError, fetch_endpoint, get_json
+from nhl_raw.text import fix_mojibake
 
 _SHIFTCHARTS = "https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId={game_id}"
 _TOI = "https://www.nhl.com/scores/htmlreports/{season}/T{side}{gameno}.HTM"
@@ -72,6 +73,8 @@ def _with_seconds(df: pl.DataFrame) -> pl.DataFrame:
 
 def _normalize_json(data: list[dict]) -> pl.DataFrame:
     """JSON shiftcharts records -> per-player shifts_raw (``.aggregate_shifts`` JSON branch)."""
+    # shiftcharts serves some names double-encoded ("MontrÃ©al Canadiens"); see nhl_raw.text
+    data = [{**r, **{k: fix_mojibake(r[k]) for k in ("firstName", "lastName", "teamName") if k in r}} for r in data]
     raw = pl.DataFrame(data, infer_schema_length=None)
     df = raw.select(
         player_id=pl.col("playerId"),
