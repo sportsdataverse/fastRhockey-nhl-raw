@@ -94,6 +94,8 @@ fastRhockey-nhl-raw/
     └── test_scrape_parity.py
 ```
 
+`nhl/nhl_schedule_master.parquet` is the canonical cross-season schedule, rebuilt by every season run; `nhl/nhl_schedule_master.rds` is R-legacy and frozen at 2025-26.
+
 <!-- END GENERATED: layout -->
 
 ## Reports & explainers

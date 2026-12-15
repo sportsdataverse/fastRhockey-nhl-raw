@@ -193,8 +193,6 @@ def write_schedule_parquet(schedule: pl.DataFrame, path: Path, season: int, fina
     """Port of ``scrape_nhl_raw.R``'s schedule write: add ``season`` + the
     ``game_json`` / ``game_json_url`` links, and keep R's arrow types (int32, string)
     so the 2026-27+ files match every R-written season."""
-    import pyarrow.parquet as pq
-
     df = schedule.with_columns(season=pl.lit(season, dtype=pl.Int32)).with_columns(
         game_json=pl.col("game_id").is_in(sorted(final_ids)),
     )
@@ -203,8 +201,24 @@ def write_schedule_parquet(schedule: pl.DataFrame, path: Path, season: int, fina
             pl.format("{}/{}.json", pl.lit(_RAW_FINAL_URL), pl.col("game_id"))
         )
     )
+    write_r_parquet(df.to_arrow(), path)
+
+
+def write_r_parquet(tbl: object, path: Path) -> None:
+    """The one schedule-parquet writer (per-season, master, metadata repair): R's arrow
+    types, no schema or field metadata, gzip -- so polars reads every file directly."""
+    import pyarrow.parquet as pq
+
     path.parent.mkdir(parents=True, exist_ok=True)
-    pq.write_table(_r_arrow_types(df.to_arrow()), path, compression="gzip")
+    pq.write_table(_r_arrow_types(tbl), path, compression="gzip")
+
+
+def strip_r_metadata(path: Path) -> None:
+    """Rewrite an R-written schedule parquet in place through ``write_r_parquet``: same
+    columns, types and rows, minus the R arrow metadata polars cannot decode."""
+    import pyarrow.parquet as pq
+
+    write_r_parquet(pq.read_table(path), Path(path))
 
 
 def _r_arrow_types(tbl: object) -> object:
@@ -256,8 +270,7 @@ def write_schedule_master(sched_dir: Path, path: Path) -> int:
     # R: purrr::map_dfr(sorted files) |> arrange(desc(game_date)) -- a stable sort, so
     # rows sharing a date keep season-file order, then each file's own order.
     master = pl.from_arrow(pa.concat_tables(tbls)).sort("game_date", descending=True, maintain_order=True)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    pq.write_table(_r_arrow_types(master.to_arrow()), path, compression="gzip")
+    write_r_parquet(master.to_arrow(), path)
     return master.height
 
 

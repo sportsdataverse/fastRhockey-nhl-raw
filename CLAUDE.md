@@ -68,7 +68,7 @@ Rscript R/scrape_nhl_raw.R -s 2026 -r TRUE        # rescrape existing files
   - `nhl/schedules/{rds,parquet}/nhl_schedule_{end_year}.*` — per-season schedule (`game_json` / `game_json_url` point at `nhl/json/final/`)
   - `nhl/nhl_schedule_master.parquet` — combined schedule across every per-season parquet, newest first
     (rebuilt by each Python season run, `nhl_raw.schedule.write_schedule_master`, metadata-free so
-    `pl.read_parquet` reads it). `nhl_schedule_master.rds` is the R scraper's and stopped at 2025-26.
+    `pl.read_parquet` reads it). It is canonical; `nhl_schedule_master.rds` is R-legacy, frozen at 2025-26.
   - `nhl/pregame/{end_year}/{YYYY-MM-DD}.json` — pregame captures (probable goalies + ESPN injury list), one
     file per ET game date, written by `python/nhl_raw_03_pregame_snapshot.py` (Python, sdv-py parsers) every
     30 min from 11:00 to 03:00 UTC by sdv-orch's `nhl-pregame` Prefect deployments, which run
