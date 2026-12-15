@@ -206,11 +206,27 @@ def write_schedule_parquet(schedule: pl.DataFrame, path: Path, season: int, fina
 
 def write_r_parquet(tbl: object, path: Path) -> None:
     """The one schedule-parquet writer (per-season, master, metadata repair): R's arrow
-    types, no schema or field metadata, gzip -- so polars reads every file directly."""
+    types, no schema or field metadata, gzip -- so polars reads every file directly.
+
+    Written to a hidden temp file beside ``path`` and moved into place with
+    ``os.replace`` (atomic on one filesystem): the daily job commits whatever is on disk
+    even after a failed run, so a kill mid-write must leave the old file, never a
+    truncated one. ``.gitignore`` keeps a temp file orphaned by a kill out of commits."""
+    import os
+    import tempfile
+
     import pyarrow.parquet as pq
 
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    pq.write_table(_r_arrow_types(tbl), path, compression="gzip")
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    os.close(fd)
+    try:
+        pq.write_table(_r_arrow_types(tbl), tmp, compression="gzip")
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
 
 
 def strip_r_metadata(path: Path) -> None:
@@ -255,6 +271,11 @@ def write_schedule_master(sched_dir: Path, path: Path) -> int:
     UTF-8 (``nhl_schedule_2010`` / ``_2026`` and the 2026-07 R-built master). So the
     files are read with pyarrow and every schema and field metadata entry is dropped
     before the write. Returns the row count written.
+
+    The schema check is strict on purpose: every season file must carry the same 19
+    columns and types after the R-type cast. A drifted file raises (and the run goes
+    red) rather than being unioned in with null-filled or up-cast columns, which would
+    silently change the master's shape for every consumer.
     """
     import pyarrow as pa
     import pyarrow.parquet as pq

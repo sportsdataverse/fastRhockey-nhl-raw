@@ -1,3 +1,6 @@
+# Orphaned temp files from nhl_raw.schedule.write_r_parquet (a kill mid-write)
+nhl/**/.*.tmp
+
 # History files
 .Rhistory
 .Rapp.history

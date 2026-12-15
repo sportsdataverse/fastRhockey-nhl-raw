@@ -90,6 +90,9 @@ do
         # Commit even when the scraper failed: every game it wrote is complete (one game, or
         # the master rebuild, failing does not void the others), and holding them back would
         # only delay good data. The run still exits non-zero below, so the failure is seen.
+        # A crash after a season file is written but before the master rebuild commits a
+        # master one run stale; the run goes red and the next run rebuilds it. A kill
+        # mid-write cannot commit a truncated file: write_r_parquet writes a temp + rename.
         # nhl/pregame belongs to the pregame job (sdv-orch nhl-pregame-commit, 03:00 UTC), which
         # commits it on its own; the daily scrape never sweeps it into its commit.
         sdv_commit_push "NHL Raw Updated (Start: $i End: $i)" nhl ':!nhl/pregame' || echo 1 > "$RCDIR/push"
@@ -97,7 +100,8 @@ do
     [ -s "$RCDIR/push" ] && PUSH_RC=1
     SEASON_RC=$(cat "$RCDIR/scrape" 2>/dev/null || echo 1)
     if [ "$SEASON_RC" != "0" ]; then
-        echo "::error ::season $i: nhl_raw_01_scrape exited $SEASON_RC (data it wrote was still pushed)"
+        # tee -a: the error line also lands in the tracked per-season log copied below
+        echo "::error ::season $i: nhl_raw_01_scrape exited $SEASON_RC (data it wrote was still pushed)" | tee -a "$TMPLOG"
         SCRAPE_RC=1
     fi
     rm -rf "$RCDIR"

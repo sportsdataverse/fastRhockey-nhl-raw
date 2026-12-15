@@ -169,3 +169,19 @@ def test_strip_r_metadata_keeps_every_value(tmp_path) -> None:
     assert new.schema.names == old.schema.names and [f.type for f in new.schema] == [f.type for f in old.schema]
     assert new.to_pylist() == old.to_pylist()
     assert all(not f.metadata for f in new.schema) and pl.read_parquet(path).height == 1394
+
+
+def test_a_write_killed_midway_leaves_the_old_file_and_no_temp(tmp_path, monkeypatch) -> None:
+    path = tmp_path / "nhl_schedule_2026.parquet"
+    shutil.copy(FIXTURES / "nhl_schedule_2026.parquet", path)
+    before = path.read_bytes()
+
+    def torn_write(table, where, **kw):
+        Path(where).write_bytes(b"PAR1 truncated")
+        raise KeyboardInterrupt  # a kill mid-write
+
+    monkeypatch.setattr(pq, "write_table", torn_write)
+    with pytest.raises(KeyboardInterrupt):
+        strip_r_metadata(path)
+    assert path.read_bytes() == before
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["nhl_schedule_2026.parquet"]
