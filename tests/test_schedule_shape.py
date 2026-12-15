@@ -13,7 +13,13 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 from nhl_raw import scrape
-from nhl_raw.schedule import _SCHEDULE_SCHEMA, _playoff_context_exprs, write_schedule_master, write_schedule_parquet
+from nhl_raw.schedule import (
+    _SCHEDULE_SCHEMA,
+    _playoff_context_exprs,
+    strip_r_metadata,
+    write_schedule_master,
+    write_schedule_parquet,
+)
 
 R_SCHEMA = [
     ("game_id", pa.int32()),
@@ -138,3 +144,28 @@ def test_season_mode_rebuilds_the_master(tmp_path, monkeypatch) -> None:
 def test_season_mode_fails_when_the_master_cannot_be_built(tmp_path, monkeypatch) -> None:
     monkeypatch.setattr(scrape, "scrape_season", lambda season, **kw: {"season": season, "failed": 0})
     assert scrape.main(["-s", "2027", "--no-xg", "--out-dir", str(tmp_path / "nhl" / "json")]) == 1
+
+
+SEASON_FILES = sorted((Path(__file__).parents[1] / "nhl" / "schedules" / "parquet").glob("nhl_schedule_*.parquet"))
+
+
+@pytest.mark.parametrize("path", SEASON_FILES, ids=lambda p: p.name)
+def test_every_committed_season_file_reads_in_polars(path) -> None:
+    df = pl.read_parquet(path)
+    assert [(f.name, f.type) for f in pq.read_schema(path)] == R_SCHEMA
+    assert df.height > 0 and df["season"].n_unique() == 1
+
+
+def test_committed_season_files_exist() -> None:
+    assert len(SEASON_FILES) >= 18  # 2010 .. 2027
+
+
+def test_strip_r_metadata_keeps_every_value(tmp_path) -> None:
+    path = tmp_path / "nhl_schedule_2026.parquet"
+    shutil.copy(FIXTURES / "nhl_schedule_2026.parquet", path)
+    old = pq.read_table(path)
+    strip_r_metadata(path)
+    new = pq.read_table(path)
+    assert new.schema.names == old.schema.names and [f.type for f in new.schema] == [f.type for f in old.schema]
+    assert new.to_pylist() == old.to_pylist()
+    assert all(not f.metadata for f in new.schema) and pl.read_parquet(path).height == 1394
