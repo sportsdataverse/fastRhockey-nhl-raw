@@ -36,3 +36,14 @@ parses it. The same file is fastRhockey's `tests/testthat/fixtures/nhl/boxscore_
   on 2026-05-29 (`44cd0765b`), gzipped: the stored CHANGE rows a `--from-raw` rebuild repairs.
 
 `tests/test_shift_text_repair.py` uses both.
+
+## Per-season schedules (schedule master inputs)
+
+- `nhl_schedule_2026.parquet`: `nhl/schedules/parquet/nhl_schedule_2026.parquet` as committed at
+  `76b864424` (last written 2026-07-21 by the R scraper with arrow 11.0.0). 1,394 rows (1,312 R + 82 P).
+  arrow 11 stored the `game_json_url` `arrow.r.vctrs` extension metadata and the schema-level `r` blob in
+  R's binary XDR format, so `pl.read_parquet` raises on it: the input shape that froze the master.
+- `nhl_schedule_2027.parquet`: `nhl/schedules/parquet/nhl_schedule_2027.parquet` as committed at
+  `76b864424` (written by the Python scraper, pyarrow). 1,344 R rows, 535 with `game_json`.
+
+`tests/test_schedule_shape.py` builds the cross-season master from both.

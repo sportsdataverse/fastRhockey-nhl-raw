@@ -21,6 +21,7 @@ from nhl_raw.assemble import assemble_raw
 from nhl_raw.boxscore import parse_boxscore
 from nhl_raw.feed import build_pbp, parse_game_rosters
 from nhl_raw.fetch import FetchError, fetch_endpoint
+from nhl_raw.schedule import write_schedule_master
 from nhl_raw.shifts import nhl_game_shifts
 from nhl_raw.text import repair_shift_rows
 
@@ -353,6 +354,19 @@ def main(argv: list[str] | None = None) -> int:
             continue
         print(f"season {season}: {summary}")
         failures += summary["failed"]
+    # R's last step: rebuild the cross-season master from every per-season schedule on
+    # disk. The Python port skipped it, so the committed master froze at the last R run
+    # (2025-26) while the cron kept writing nhl_schedule_2027.parquet beside it.
+    # --from-raw writes no schedule, so it leaves the master alone too.
+    if not args.from_raw:
+        nhl_dir = Path(args.out_dir).parent
+        master = nhl_dir / "nhl_schedule_master.parquet"
+        try:
+            n = write_schedule_master(nhl_dir / "schedules" / "parquet", master)
+            print(f"schedule master: {n} rows -> {master}")
+        except Exception as exc:  # a stale master must turn the run red, not pass silently
+            print(f"schedule master: FAILED ({type(exc).__name__}): {exc}", file=sys.stderr)
+            failures += 1
     # Season mode used to return 0 unconditionally, so a total outage exited green.
     return 1 if failures else 0
 
