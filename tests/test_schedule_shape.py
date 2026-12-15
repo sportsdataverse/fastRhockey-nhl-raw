@@ -160,6 +160,13 @@ def test_committed_season_files_exist() -> None:
     assert len(SEASON_FILES) >= 18  # 2010 .. 2027
 
 
+def test_committed_master_covers_every_season_file() -> None:
+    master = pl.read_parquet(SEASON_FILES[0].parents[2] / "nhl_schedule_master.parquet")
+    seasons = pl.concat([pl.read_parquet(p, columns=["season", "game_id"]) for p in SEASON_FILES])
+    assert master.height == seasons.height
+    assert set(master["game_id"].to_list()) == set(seasons["game_id"].to_list())
+
+
 def test_strip_r_metadata_keeps_every_value(tmp_path) -> None:
     path = tmp_path / "nhl_schedule_2026.parquet"
     shutil.copy(FIXTURES / "nhl_schedule_2026.parquet", path)
