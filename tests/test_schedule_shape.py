@@ -96,7 +96,7 @@ def _seasons_dir(tmp_path: Path) -> Path:
 def test_master_reads_in_polars_from_an_r_arrow11_season(tmp_path) -> None:
     # The committed R/arrow-11 season is the shape polars cannot read; the master built
     # from it must be readable directly, with the R schema and no metadata blobs.
-    with pytest.raises(Exception):
+    with pytest.raises(pl.exceptions.ComputeError):
         pl.read_parquet(FIXTURES / "nhl_schedule_2026.parquet")
     master = tmp_path / "nhl" / "nhl_schedule_master.parquet"
     n = write_schedule_master(_seasons_dir(tmp_path), master)
@@ -108,7 +108,7 @@ def test_master_reads_in_polars_from_an_r_arrow11_season(tmp_path) -> None:
     counts = {(s, t): n for s, t, n in df.group_by("season", "game_type").len().iter_rows()}
     assert counts == {(2026, "R"): 1312, (2026, "P"): 82, (2027, "R"): 1344}
     # the current season (2026-27) is in, every captured game linked
-    linked = df.filter(pl.col("game_json"))["game_id"]
+    linked = df.filter(pl.col("game_json") == True)["game_id"]
     assert set(range(2026020001, 2026020536)) <= set(linked)
 
 

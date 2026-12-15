@@ -197,7 +197,7 @@ def write_schedule_parquet(schedule: pl.DataFrame, path: Path, season: int, fina
         game_json=pl.col("game_id").is_in(sorted(final_ids)),
     )
     df = df.with_columns(
-        game_json_url=pl.when(pl.col("game_json")).then(
+        game_json_url=pl.when(pl.col("game_json") == True).then(
             pl.format("{}/{}.json", pl.lit(_RAW_FINAL_URL), pl.col("game_id"))
         )
     )
