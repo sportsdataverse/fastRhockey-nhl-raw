@@ -20,11 +20,15 @@ jobs:
       - uses: actions/checkout@v5
         with:
           # Sparse: these repos carry large committed data trees and a full
-          # checkout is slow to useless here -- no test reads them (verified).
+          # checkout is slow to useless here. The one exception is the small
+          # schedule parquet set, which test_schedule_shape.py reads (polars
+          # readability of every committed season file and the master).
           sparse-checkout: |
             python
             tests
             scripts
+            nhl/schedules/parquet
+            nhl/nhl_schedule_master.parquet
             pyproject.toml
             uv.lock
           sparse-checkout-cone-mode: false

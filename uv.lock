@@ -431,7 +431,7 @@ xg = [
 requires-dist = [
     { name = "beautifulsoup4", specifier = ">=4.12" },
     { name = "pandas", specifier = ">=2.0" },
-    { name = "polars", specifier = ">=1.0" },
+    { name = "polars", specifier = ">=2.0,<3" },
     { name = "pyarrow", specifier = ">=14.0" },
     { name = "requests", specifier = ">=2.31" },
     { name = "sportsdataverse", git = "https://github.com/sportsdataverse/sportsdataverse-py?branch=main" },

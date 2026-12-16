@@ -193,19 +193,56 @@ def write_schedule_parquet(schedule: pl.DataFrame, path: Path, season: int, fina
     """Port of ``scrape_nhl_raw.R``'s schedule write: add ``season`` + the
     ``game_json`` / ``game_json_url`` links, and keep R's arrow types (int32, string)
     so the 2026-27+ files match every R-written season."""
-    import pyarrow as pa
-    import pyarrow.parquet as pq
-
     df = schedule.with_columns(season=pl.lit(season, dtype=pl.Int32)).with_columns(
         game_json=pl.col("game_id").is_in(sorted(final_ids)),
     )
     df = df.with_columns(
-        game_json_url=pl.when(pl.col("game_json")).then(
+        game_json_url=pl.when(pl.col("game_json") == True).then(
             pl.format("{}/{}.json", pl.lit(_RAW_FINAL_URL), pl.col("game_id"))
         )
     )
-    tbl = df.to_arrow()
-    tbl = tbl.cast(
+    write_r_parquet(df.to_arrow(), path)
+
+
+def write_r_parquet(tbl: object, path: Path) -> None:
+    """The one schedule-parquet writer (per-season, master, metadata repair): R's arrow
+    types, no schema or field metadata, gzip -- so polars reads every file directly.
+
+    Written to a hidden temp file beside ``path`` and moved into place with
+    ``os.replace`` (atomic on one filesystem): the daily job commits whatever is on disk
+    even after a failed run, so a kill mid-write must leave the old file, never a
+    truncated one. ``.gitignore`` keeps a temp file orphaned by a kill out of commits."""
+    import os
+    import tempfile
+
+    import pyarrow.parquet as pq
+
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    os.close(fd)
+    try:
+        pq.write_table(_r_arrow_types(tbl), tmp, compression="gzip")
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
+def strip_r_metadata(path: Path) -> None:
+    """Rewrite an R-written schedule parquet in place through ``write_r_parquet``: same
+    columns, types and rows, minus the R arrow metadata polars cannot decode."""
+    import pyarrow.parquet as pq
+
+    write_r_parquet(pq.read_table(path), Path(path))
+
+
+def _r_arrow_types(tbl: object) -> object:
+    """Cast to R's arrow types (int32 integers, plain strings). The target fields are
+    built fresh, so the cast also drops every schema and field metadata entry."""
+    import pyarrow as pa
+
+    return tbl.cast(
         pa.schema(
             [
                 pa.field(
@@ -219,9 +256,43 @@ def write_schedule_parquet(schedule: pl.DataFrame, path: Path, season: int, fina
                 for f in tbl.schema
             ]
         )
-    )
-    path.parent.mkdir(parents=True, exist_ok=True)
-    pq.write_table(tbl, path, compression="gzip")
+    ).replace_schema_metadata(None)
+
+
+def write_schedule_master(sched_dir: Path, path: Path) -> int:
+    """Port of ``scrape_nhl_raw.R``'s cross-season master: every per-season schedule
+    parquet in ``sched_dir``, stacked in season order, newest ``game_date`` first.
+
+    The R original stacked the per-season ``.rds`` files, which stop at 2025-26 now that
+    the Python scraper is the production path, so this reads the per-season parquet
+    files instead. R arrow tags ``game_json_url`` (a ``glue`` vector) as an
+    ``arrow.r.vctrs`` extension, and arrow 11 serialized that field metadata (and the
+    schema-level ``r`` blob) in R's binary XDR format, which polars rejects as invalid
+    UTF-8 (``nhl_schedule_2010`` / ``_2026`` and the 2026-07 R-built master). So the
+    files are read with pyarrow and every schema and field metadata entry is dropped
+    before the write. Returns the row count written.
+
+    The schema check is strict on purpose: every season file must carry the same 19
+    columns and types after the R-type cast. A drifted file raises (and the run goes
+    red) rather than being unioned in with null-filled or up-cast columns, which would
+    silently change the master's shape for every consumer.
+    """
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    files = sorted(Path(sched_dir).glob("nhl_schedule_[0-9][0-9][0-9][0-9].parquet"))
+    if not files:
+        raise FileNotFoundError(f"no nhl_schedule_<year>.parquet files in {sched_dir}")
+    tbls = [_r_arrow_types(pq.read_table(p)) for p in files]
+    want = tbls[-1].schema
+    for p, t in zip(files, tbls):
+        if t.schema != want:
+            raise ValueError(f"{p.name}: schema {t.schema} differs from {files[-1].name}: {want}")
+    # R: purrr::map_dfr(sorted files) |> arrange(desc(game_date)) -- a stable sort, so
+    # rows sharing a date keep season-file order, then each file's own order.
+    master = pl.from_arrow(pa.concat_tables(tbls)).sort("game_date", descending=True, maintain_order=True)
+    write_r_parquet(master.to_arrow(), path)
+    return master.height
 
 
 def completed_game_ids(season: int, *, session: object | None = None) -> list[int]:

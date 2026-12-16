@@ -66,7 +66,9 @@ Rscript R/scrape_nhl_raw.R -s 2026 -r TRUE        # rescrape existing files
   - `nhl/json/raw/{game_id}.json`   — raw API responses, organized under old-format keys (`all_plays`, `player_box`, `linescore`, `decisions`, ...)
   - `nhl/json/final/{game_id}.json` — fully processed via the fastRhockey pipeline (PBP, box scores, game info)
   - `nhl/schedules/{rds,parquet}/nhl_schedule_{end_year}.*` — per-season schedule (`game_json` / `game_json_url` point at `nhl/json/final/`)
-  - `nhl/nhl_schedule_master.{rds,parquet}` — combined schedule across all seasons (regenerated each run)
+  - `nhl/nhl_schedule_master.parquet` — combined schedule across every per-season parquet, newest first
+    (rebuilt by each Python season run, `nhl_raw.schedule.write_schedule_master`, metadata-free so
+    `pl.read_parquet` reads it). It is canonical; `nhl_schedule_master.rds` is R-legacy, frozen at 2025-26.
   - `nhl/pregame/{end_year}/{YYYY-MM-DD}.json` — pregame captures (probable goalies + ESPN injury list), one
     file per ET game date, written by `python/nhl_raw_03_pregame_snapshot.py` (Python, sdv-py parsers) every
     30 min from 11:00 to 03:00 UTC by sdv-orch's `nhl-pregame` Prefect deployments, which run
@@ -95,7 +97,8 @@ Rscript R/scrape_nhl_raw.R -s 2026 -r TRUE        # rescrape existing files
 ## Project Structure
 
 ```
-R/scrape_nhl_raw.R                 # single R entry point (schedule + per-game raw/final JSON)
+R/scrape_nhl_raw.R                 # retired R scraper (no longer scheduled; kept for reference)
+python/nhl_raw_01_scrape.py        # production scraper: schedule + per-game raw/final JSON + master
 scripts/daily_nhl_scraper.sh       # bash wrapper: loops seasons, commits + pushes per season
 nhl/json/raw/, nhl/json/final/     # committed per-game JSON
 nhl/schedules/{rds,parquet}/       # per-season schedules
@@ -107,9 +110,10 @@ DESCRIPTION                        # fastRhockey.nhl.raw; Remotes: sportsdataver
 
 ## Gotchas
 
-- `R/scrape_nhl_raw.R` is **the** entry point; all scraping flows through
-  `fastRhockey` + the `.safe_get_json` RETRY helper. Don't hard-code
-  endpoint URLs in new code — thread them through the fastRhockey helpers.
-- `nhl_schedule_master.{rds,parquet}` is rebuilt every run; don't hand-edit.
+- The scheduled scrape is Python: `scripts/daily_nhl_scraper.sh` runs
+  `python -m nhl_raw_01_scrape` (`python/nhl_raw/`, api-web fetches through
+  `nhl_raw.fetch`). `R/scrape_nhl_raw.R` was retired from the schedule in 2026-09
+  and is kept only for reference; port changes to the Python package.
+- `nhl_schedule_master.parquet` is rebuilt every season run; don't hand-edit.
 - The downstream data trigger needs `SDV_GH_TOKEN` (the scrape job itself
   uses the default `GITHUB_TOKEN`). Don't swap those.

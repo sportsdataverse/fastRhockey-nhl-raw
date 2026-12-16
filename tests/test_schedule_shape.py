@@ -5,10 +5,21 @@ Expected values below are copied from the R-built ``nhl_schedule_2026.parquet`` 
 
 from __future__ import annotations
 
+import shutil
+from pathlib import Path
+
 import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
-from nhl_raw.schedule import _SCHEDULE_SCHEMA, _playoff_context_exprs, write_schedule_parquet
+import pytest
+from nhl_raw import scrape
+from nhl_raw.schedule import (
+    _SCHEDULE_SCHEMA,
+    _playoff_context_exprs,
+    strip_r_metadata,
+    write_schedule_master,
+    write_schedule_parquet,
+)
 
 R_SCHEMA = [
     ("game_id", pa.int32()),
@@ -69,3 +80,115 @@ def test_written_schedule_has_r_schema(tmp_path) -> None:
     )
     assert rows[2025020001]["game_json"] is False and rows[2025020001]["game_json_url"] is None
     assert rows[2025020001]["season"] == 2026
+
+
+FIXTURES = Path(__file__).parent / "fixtures" / "nhl_raw"
+
+
+def _seasons_dir(tmp_path: Path) -> Path:
+    d = tmp_path / "nhl" / "schedules" / "parquet"
+    d.mkdir(parents=True)
+    for y in (2026, 2027):
+        shutil.copy(FIXTURES / f"nhl_schedule_{y}.parquet", d / f"nhl_schedule_{y}.parquet")
+    return d
+
+
+def test_master_reads_in_polars_from_an_r_arrow11_season(tmp_path) -> None:
+    # The committed R/arrow-11 season is the shape polars cannot read; the master built
+    # from it must be readable directly, with the R schema and no metadata blobs.
+    with pytest.raises(pl.exceptions.ComputeError):
+        pl.read_parquet(FIXTURES / "nhl_schedule_2026.parquet")
+    master = tmp_path / "nhl" / "nhl_schedule_master.parquet"
+    n = write_schedule_master(_seasons_dir(tmp_path), master)
+    df = pl.read_parquet(master)
+    assert n == df.height == 1394 + 1344
+    assert [(f.name, f.type) for f in pq.read_schema(master)] == R_SCHEMA
+    assert all(not f.metadata for f in pq.read_schema(master))
+    assert set(pq.read_metadata(master).metadata) == {b"ARROW:schema"}
+    counts = {(s, t): n for s, t, n in df.group_by("season", "game_type").len().iter_rows()}
+    assert counts == {(2026, "R"): 1312, (2026, "P"): 82, (2027, "R"): 1344}
+    # the current season (2026-27) is in, every captured game linked
+    linked = df.filter(pl.col("game_json") == True)["game_id"]
+    assert set(range(2026020001, 2026020536)) <= set(linked)
+
+
+def test_master_is_newest_first_and_stable_within_a_date(tmp_path) -> None:
+    master = tmp_path / "master.parquet"
+    write_schedule_master(_seasons_dir(tmp_path), master)
+    df = pl.read_parquet(master)
+    assert df["game_date"].to_list() == sorted(df["game_date"].to_list(), reverse=True)
+    # R's arrange(desc(game_date)) is stable: same-date rows keep the season file's order
+    src = pl.read_parquet(FIXTURES / "nhl_schedule_2027.parquet")
+    day = src["game_date"][0]
+    assert df.filter(pl.col("game_date") == day)["game_id"].equals(src.filter(pl.col("game_date") == day)["game_id"])
+
+
+def test_master_refuses_an_empty_or_mismatched_season_dir(tmp_path) -> None:
+    with pytest.raises(FileNotFoundError):
+        write_schedule_master(tmp_path, tmp_path / "m.parquet")
+    d = _seasons_dir(tmp_path)
+    pq.write_table(
+        pq.read_table(d / "nhl_schedule_2027.parquet").drop_columns(["venue"]), d / "nhl_schedule_2028.parquet"
+    )
+    with pytest.raises(ValueError, match="nhl_schedule_2026"):
+        write_schedule_master(d, tmp_path / "m.parquet")
+
+
+def test_season_mode_rebuilds_the_master(tmp_path, monkeypatch) -> None:
+    _seasons_dir(tmp_path)
+    monkeypatch.setattr(scrape, "scrape_season", lambda season, **kw: {"season": season, "failed": 0})
+    assert scrape.main(["-s", "2027", "--no-xg", "--out-dir", str(tmp_path / "nhl" / "json")]) == 0
+    assert pl.read_parquet(tmp_path / "nhl" / "nhl_schedule_master.parquet").height == 1394 + 1344
+
+
+def test_season_mode_fails_when_the_master_cannot_be_built(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(scrape, "scrape_season", lambda season, **kw: {"season": season, "failed": 0})
+    assert scrape.main(["-s", "2027", "--no-xg", "--out-dir", str(tmp_path / "nhl" / "json")]) == 1
+
+
+SEASON_FILES = sorted((Path(__file__).parents[1] / "nhl" / "schedules" / "parquet").glob("nhl_schedule_*.parquet"))
+
+
+@pytest.mark.parametrize("path", SEASON_FILES, ids=lambda p: p.name)
+def test_every_committed_season_file_reads_in_polars(path) -> None:
+    df = pl.read_parquet(path)
+    assert [(f.name, f.type) for f in pq.read_schema(path)] == R_SCHEMA
+    assert df.height > 0 and df["season"].n_unique() == 1
+
+
+def test_committed_season_files_exist() -> None:
+    assert len(SEASON_FILES) >= 18  # 2010 .. 2027
+
+
+def test_committed_master_covers_every_season_file() -> None:
+    master = pl.read_parquet(SEASON_FILES[0].parents[2] / "nhl_schedule_master.parquet")
+    seasons = pl.concat([pl.read_parquet(p, columns=["season", "game_id"]) for p in SEASON_FILES])
+    assert master.height == seasons.height
+    assert set(master["game_id"].to_list()) == set(seasons["game_id"].to_list())
+
+
+def test_strip_r_metadata_keeps_every_value(tmp_path) -> None:
+    path = tmp_path / "nhl_schedule_2026.parquet"
+    shutil.copy(FIXTURES / "nhl_schedule_2026.parquet", path)
+    old = pq.read_table(path)
+    strip_r_metadata(path)
+    new = pq.read_table(path)
+    assert new.schema.names == old.schema.names and [f.type for f in new.schema] == [f.type for f in old.schema]
+    assert new.to_pylist() == old.to_pylist()
+    assert all(not f.metadata for f in new.schema) and pl.read_parquet(path).height == 1394
+
+
+def test_a_write_killed_midway_leaves_the_old_file_and_no_temp(tmp_path, monkeypatch) -> None:
+    path = tmp_path / "nhl_schedule_2026.parquet"
+    shutil.copy(FIXTURES / "nhl_schedule_2026.parquet", path)
+    before = path.read_bytes()
+
+    def torn_write(table, where, **kw):
+        Path(where).write_bytes(b"PAR1 truncated")
+        raise KeyboardInterrupt  # a kill mid-write
+
+    monkeypatch.setattr(pq, "write_table", torn_write)
+    with pytest.raises(KeyboardInterrupt):
+        strip_r_metadata(path)
+    assert path.read_bytes() == before
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["nhl_schedule_2026.parquet"]

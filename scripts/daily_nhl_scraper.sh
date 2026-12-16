@@ -78,15 +78,33 @@ do
     echo "=== Processing season $i ==="
     # Tee inside the block writes to /tmp (untracked) so the `git pull` calls
     # don't trip over their own log output being written to a tracked file.
+    # The piped block runs in a subshell, so a variable set inside it is lost: its exit
+    # codes travel out through $RCDIR instead (a scrape failure used to leave the job green).
+    RCDIR=$(mktemp -d "/tmp/fastRhockey_nhl_raw_rc_${i}.XXXXXX")
     {
         git pull >> /dev/null
         git config --local user.email "action@github.com"
         git config --local user.name "Github Action"
         PYTHONPATH=python "${PY}" -m nhl_raw_01_scrape -s $i -e $i $RESCRAPE_FLAG
+        echo $? > "$RCDIR/scrape"
+        # Commit even when the scraper failed: every game it wrote is complete (one game, or
+        # the master rebuild, failing does not void the others), and holding them back would
+        # only delay good data. The run still exits non-zero below, so the failure is seen.
+        # A crash after a season file is written but before the master rebuild commits a
+        # master one run stale; the run goes red and the next run rebuilds it. A kill
+        # mid-write cannot commit a truncated file: write_r_parquet writes a temp + rename.
         # nhl/pregame belongs to the pregame job (sdv-orch nhl-pregame-commit, 03:00 UTC), which
         # commits it on its own; the daily scrape never sweeps it into its commit.
-        sdv_commit_push "NHL Raw Updated (Start: $i End: $i)" nhl ':!nhl/pregame' || PUSH_RC=1
+        sdv_commit_push "NHL Raw Updated (Start: $i End: $i)" nhl ':!nhl/pregame' || echo 1 > "$RCDIR/push"
     } 2>&1 | tee "$TMPLOG"
+    [ -s "$RCDIR/push" ] && PUSH_RC=1
+    SEASON_RC=$(cat "$RCDIR/scrape" 2>/dev/null || echo 1)
+    if [ "$SEASON_RC" != "0" ]; then
+        # tee -a: the error line also lands in the tracked per-season log copied below
+        echo "::error ::season $i: nhl_raw_01_scrape exited $SEASON_RC (data it wrote was still pushed)" | tee -a "$TMPLOG"
+        SCRAPE_RC=1
+    fi
+    rm -rf "$RCDIR"
 
     # Block is finished and pushed; tee has closed $TMPLOG. Now copy the log
     # into its tracked location and commit/push it on its own.
@@ -99,5 +117,11 @@ done
 # separate path and can succeed while the repo mirror is left stale.
 if [ "${PUSH_RC:-0}" != "0" ]; then
   echo "::error ::At least one commit failed to reach origin; the repo mirror is stale."
+  exit 1
+fi
+# So is a failed scrape (a game, the schedule, or the master rebuild), checked after
+# every season has had its turn and its data pushed.
+if [ "${SCRAPE_RC:-0}" != "0" ]; then
+  echo "::error ::At least one season's scrape failed; see the per-season log."
   exit 1
 fi

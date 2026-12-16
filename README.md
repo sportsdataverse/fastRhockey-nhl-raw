@@ -20,7 +20,7 @@ Raw NHL game JSON data scraped from the NHL API via [fastRhockey](https://github
 flowchart TB;
     subgraph A[fastRhockey-nhl-raw];
         direction TB;
-        A1[scripts/daily_nhl_scraper.sh]-->A2[R/scrape_nhl_raw.R];
+        A1[scripts/daily_nhl_scraper.sh]-->A2[python -m nhl_raw_01_scrape];
         A3[scripts/nhl_raw.sh]-->A4[python/nhl_raw_01_scrape.py];
     end;
 
@@ -95,6 +95,8 @@ fastRhockey-nhl-raw/
 ```
 
 <!-- END GENERATED: layout -->
+
+`nhl/nhl_schedule_master.parquet` is the canonical cross-season schedule, rebuilt by every season run; `nhl/nhl_schedule_master.rds` is R-legacy and frozen at 2025-26.
 
 ## Reports & explainers
 
