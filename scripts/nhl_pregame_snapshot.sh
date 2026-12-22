@@ -24,6 +24,18 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 UV="${UV:-$(command -v uv || echo /root/.local/bin/uv)}"
 export PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8
 
+# ESPN Site API refusing both of its hosts: sportsdataverse-py then tries the
+# request through ProxyBonanza, then Decodo (SDV_PY_ESPN_PROXY, sdv-py #1517).
+# Credentials come from ~/.Renviron at call time (Python never reads it); an
+# already-exported value wins, and nothing is printed.
+export SDV_PY_ESPN_PROXY="${SDV_PY_ESPN_PROXY:-1}"
+RENV="${HOME:-/root}/.Renviron"
+for v in PROXY_KEY PROXY_PKG DECODO_USER_NAME DECODO_PASSWORD; do
+  if [ -z "${!v:-}" ] && [ -f "$RENV" ]; then
+    export "$v=$(grep -E "^$v=" "$RENV" | head -1 | cut -d= -f2- | tr -d '"\r')"
+  fi
+done
+
 "$UV" run --frozen python python/nhl_raw_03_pregame_snapshot.py "$@"
 RC=$?
 
