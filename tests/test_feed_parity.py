@@ -168,6 +168,11 @@ def test_onice_strength_parity_2024020001() -> None:
 
 
 def test_descriptions_parity_2024020001() -> None:
+    """Every text equals the oracle's, but a miss names where the shot went.
+
+    The oracle predates that text and says "wide of net" for all of its 38 misses;
+    ``test_play_text.py`` checks the new wording for every reason code.
+    """
     raw, final = _load(GID)
     py = build_pbp(raw["pbp_raw"], GID, shifts=raw["shifts"]).to_dicts()
 
@@ -177,7 +182,7 @@ def test_descriptions_parity_2024020001() -> None:
     oracle = {
         key(p): p for p in final["all_plays"] if p["event_type"] != "CHANGE" and p.get("event_player_1_id") is not None
     }
-    checked = desc_ok = name_ok = 0
+    checked = desc_ok = name_ok = misses = 0
     for p in py:
         if p["event_type"] == "CHANGE" or p.get("event_player_1_id") is None:
             continue
@@ -185,12 +190,18 @@ def test_descriptions_parity_2024020001() -> None:
         if o is None:
             continue
         checked += 1
-        desc_ok += p.get("description") == o.get("description")
+        if p["event_type"] == "MISSED_SHOT":
+            misses += 1
+            assert o["description"].endswith(" shot missed wide of net")
+            desc_ok += p["description"].split(" shot missed ")[0] == o["description"].split(" shot missed ")[0]
+        else:
+            desc_ok += p.get("description") == o.get("description")
         name_ok += p.get("event_player_1_name") == o.get("event_player_1_name")
 
     assert checked >= 200, f"only {checked} events matched"
     assert name_ok / checked >= 0.99, f"event_player_1_name parity {name_ok}/{checked}"
     assert desc_ok / checked >= 0.98, f"description parity {desc_ok}/{checked}"
+    assert misses >= 30, f"only {misses} misses matched"
 
 
 def test_event_idx_is_sequential() -> None:
