@@ -27,6 +27,19 @@ header, both teams' ids/names/score, two forwards and one defenseman a side (one
 unspaced `"J.Kulich"` the API sends) and all four goalies. `test_boxscore_player_names.py`
 parses it. The same file is fastRhockey's `tests/testthat/fixtures/nhl/boxscore_2026020305.json`.
 
+## Play text and blocks (`tests/test_play_text.py`)
+
+- `text_plays.json`: 43 real plays, one of each goal, miss, penalty and rare kind, 2009-10 to 2025-26, from
+  `nhl/json/raw/<game_id>.json` here, with the game's `home_id` and `away_id` added. Copied from fastRhockey's
+  `tests/testthat/fixtures/nhl/text_plays.json`, so both languages are tested on the same plays.
+- `blocked_shots.json`: 9 real blocks from the `pbp_raw` of games 2023020096, 2023020124 and 2023020127, with only the
+  players involved kept in `rosterSpots`: 3 `blocked`, 5 `teammate-blocked` and the feed's `other-block`, which names no
+  blocker. The feed gives all of them the shooter's team. `event_team_abbr` is the team that blocked the shot: the
+  opponent, or the shooter's own for `teammate-blocked` (a reason the feed writes from 2023-24 on).
+
+`final_2024020001.json` was written before misses named where the shot went and before a teammate's block kept its
+team: its 38 misses all say "wide of net", and its 2 teammate blocks carry the opponent.
+
 ## Double-encoded shift names (game 2025020004, TOR at MTL, 2025-10-08)
 
 - `shiftcharts_2025020004.json.gz`: the `api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId=2025020004`

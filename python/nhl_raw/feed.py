@@ -45,7 +45,30 @@ _EVENT_LABELS: dict[str, str] = {
     "CHANGE": "Change",
     "DELAYED_PENALTY": "Delayed Penalty",
     "GAME_SCHEDULED": "Game Scheduled",
+    "SHOOTOUT_COMPLETE": "Shootout Complete",
+    "FAILED_SHOT_ATTEMPT": "Failed Shot Attempt",
 }
+
+# Where a missed shot went, by the feed's reason code (fastRhockey's `.miss_text`). The feed
+# wrote "wide-of-net" for most misses to 2022-23 and a side or height from 2023-24.
+_MISS_TEXT: dict[str, str] = {
+    "wide-of-net": "wide of net",
+    "wide-left": "wide left",
+    "wide-right": "wide right",
+    "high-and-wide-left": "high and wide left",
+    "high-and-wide-right": "high and wide right",
+    "over-net": "over net",
+    "above-crossbar": "above crossbar",
+    "goalpost": "off the goalpost",
+    "hit-crossbar": "off the crossbar",
+    "hit-left-post": "off the left post",
+    "hit-right-post": "off the right post",
+    "short": "short of net",
+    "failed-bank-attempt": "on a failed bank attempt",
+}
+
+# A shot blocked by the shooter's own teammate (the feed names these from 2023-24).
+_TEAMMATE_BLOCK = "teammate-blocked"
 
 # Coalesce sources for the three event players (.extract_event_players).
 _P1_COLS = [
@@ -210,8 +233,10 @@ def parse_plays(
         .otherwise(None),
     )
 
-    # ----- blocked shot owns the blocker's team, not the shooter's -----
-    is_blk = pl.col("event_type") == "BLOCKED_SHOT"
+    # ----- blocked shot owns the blocker's team -----
+    # The feed gives the shooter's team. The blocker is on the other team unless the feed says
+    # a teammate blocked it, so only the ordinary block changes teams.
+    is_blk = (pl.col("event_type") == "BLOCKED_SHOT") & pl.col("details.reason").ne_missing(_TEAMMATE_BLOCK)
     df = df.with_columns(
         event_team_abbr=pl.when(is_blk & (pl.col("event_team_abbr") == home_abbr))
         .then(pl.lit(away_abbr))
@@ -239,6 +264,12 @@ def parse_plays(
         event_player_4_id=pl.col("details.goalieInNetId").cast(pl.Int64, strict=False),
     )
     et = pl.col("event_type")
+    # player 2 of a goal is the first assist; the goalie beaten is player 4
+    df = df.with_columns(
+        event_player_2_id=pl.when(et == "GOAL")
+        .then(pl.col("details.assist1PlayerId").cast(pl.Int64, strict=False))
+        .otherwise(pl.col("event_player_2_id"))
+    )
     df = df.with_columns(
         event_player_1_type=pl.when(et == "GOAL")
         .then(pl.lit("Scorer"))
@@ -255,7 +286,7 @@ def parse_plays(
         .when(et.is_in(["GIVEAWAY", "TAKEAWAY"]))
         .then(pl.lit("PlayerID"))
         .otherwise(None),
-        event_player_2_type=pl.when(et == "GOAL")
+        event_player_2_type=pl.when((et == "GOAL") & pl.col("event_player_2_id").is_not_null())
         .then(pl.lit("Assist"))
         .when(et.is_in(["SHOT", "MISSED_SHOT"]))
         .then(pl.lit("Goalie"))
@@ -308,8 +339,10 @@ def parse_plays(
         .then(pl.lit("Misconduct"))
         .when(tc == "MAT")
         .then(pl.lit("Match"))
-        .when(tc == "GM")
+        .when(tc == "GAM")
         .then(pl.lit("Game Misconduct"))
+        .when(tc == "PS")
+        .then(pl.lit("Penalty Shot"))
         .otherwise(None),
         secondary_type=pl.when(et == "PENALTY").then(pl.col("details.descKey")).otherwise(pl.col("details.shotType")),
         reason=pl.col("details.reason"),
@@ -384,12 +417,14 @@ def add_shot_metrics(df: pl.DataFrame, home_abbr: str) -> pl.DataFrame:
     With ``fix_coordinates`` the home team shoots at x=+89 and the away team at x=-89. A
     BLOCKED_SHOT's ``event_team_abbr`` is the blocking team (legacy convention, kept for R
     parity) while its location is where the shooter's attempt was blocked, so it is measured
-    to the other team's target net. The old ``abs(x)`` coordinates mirrored blocks into the
-    blocker's attacking zone, which gave the same distance by accident.
+    to the other team's target net, or to the event team's own when a teammate blocked it. The
+    old ``abs(x)`` coordinates mirrored blocks into the blocker's attacking zone, which gave the
+    same distance by accident.
     """
     xf, yf, eta = pl.col("x_fixed"), pl.col("y_fixed"), pl.col("event_team_abbr")
     in_f = pl.col("event_type").is_in(_FENWICK_BLK)
-    is_home = pl.when(pl.col("event_type") == "BLOCKED_SHOT").then(eta != home_abbr).otherwise(eta == home_abbr)
+    by_opponent = (pl.col("event_type") == "BLOCKED_SHOT") & pl.col("reason").ne_missing(_TEAMMATE_BLOCK)
+    is_home = pl.when(by_opponent).then(eta != home_abbr).otherwise(eta == home_abbr)
     df = df.with_columns(
         shot_distance=pl.when(in_f & is_home)
         .then((((xf - 89) ** 2 + yf**2).sqrt()).abs().round(1))
@@ -631,6 +666,13 @@ def join_event_player_names(pbp: pl.DataFrame, rosters: pl.DataFrame) -> pl.Data
     return pbp.with_columns(**cols)
 
 
+def _miss_text() -> pl.Expr:
+    """`` wide left`` and so on from the feed's reason code, ``""`` when it gives none."""
+    reason = pl.col("reason").cast(pl.Utf8)
+    text = reason.replace_strict(_MISS_TEXT, default=reason.str.replace_all("-", " "), return_dtype=pl.Utf8)
+    return pl.concat_str([pl.lit(" "), text]).fill_null("")
+
+
 def add_descriptions(pbp: pl.DataFrame, home_abbr: str, away_abbr: str) -> pl.DataFrame:
     """Port of ``.add_descriptions`` — event_idx/event_id + the glue-string narratives."""
     for col in ("players_on", "players_off", "reason"):
@@ -640,6 +682,8 @@ def add_descriptions(pbp: pl.DataFrame, home_abbr: str, away_abbr: str) -> pl.Da
     et = pl.col("event_type")
     p1, p2, p3 = pl.col("event_player_1_name"), pl.col("event_player_2_name"), pl.col("event_player_3_name")
     g, st, per = pl.col("event_goalie_name"), pl.col("secondary_type"), pl.col("period")
+    team = pl.col("event_team_abbr")
+    scored = pl.concat_str([p1, st], separator=" ", ignore_nulls=True)  # a few goals carry no shot type
     description = (
         pl.when(et == "PERIOD_START")
         .then(pl.format("Start of Period {}", per))
@@ -649,6 +693,8 @@ def add_descriptions(pbp: pl.DataFrame, home_abbr: str, away_abbr: str) -> pl.Da
         .then(pl.lit("Game End"))
         .when(et == "FACEOFF")
         .then(pl.format("{} faceoff won against {}", p1, p2))
+        .when((et == "BLOCKED_SHOT") & p2.is_null())  # "other-block": the feed names no blocker
+        .then(pl.format("{} shot blocked", p1))
         .when(et == "BLOCKED_SHOT")
         .then(pl.format("{} shot blocked by {}", p1, p2))
         .when(et == "CHANGE")
@@ -660,9 +706,19 @@ def add_descriptions(pbp: pl.DataFrame, home_abbr: str, away_abbr: str) -> pl.Da
         .when(et == "HIT")
         .then(pl.format("{} hit {}", p1, p2))
         .when(et == "MISSED_SHOT")
-        .then(pl.format("{} shot missed wide of net", p1))
+        .then(pl.format("{} shot missed{}", p1, _miss_text()))
+        .when(et == "FAILED_SHOT_ATTEMPT")
+        .then(pl.format("{} failed shot attempt", p1))
+        .when(et == "DELAYED_PENALTY")
+        .then(pl.format("Delayed penalty on {}", team))
+        .when(et == "SHOOTOUT_COMPLETE")
+        .then(pl.lit("Shootout complete"))
+        .when((et == "PENALTY") & p1.is_null())  # a bench minor
+        .then(pl.format("{} {}", team, st))
         .when(et == "PENALTY")
         .then(pl.format("{} {}", p1, st))
+        .when((et == "SHOT") & g.is_null())
+        .then(pl.format("{} shot on goal", p1))
         .when(et == "SHOT")
         .then(pl.format("{} shot on goal saved by {}", p1, g))
         .when((et == "STOP") & pl.col("reason").is_not_null())
@@ -670,11 +726,11 @@ def add_descriptions(pbp: pl.DataFrame, home_abbr: str, away_abbr: str) -> pl.Da
         .when(et == "STOP")
         .then(pl.lit("Stoppage in play"))
         .when((et == "GOAL") & pl.col("event_player_3_id").is_not_null())
-        .then(pl.format("{} {}, assists: {}, {}", p1, st, p2, p3))
+        .then(pl.format("{}, assists: {}, {}", scored, p2, p3))
         .when((et == "GOAL") & pl.col("event_player_2_id").is_not_null() & (pl.col("event_player_2_type") == "Assist"))
-        .then(pl.format("{} {}, assists: {}", p1, st, p2))
+        .then(pl.format("{}, assists: {}", scored, p2))
         .when(et == "GOAL")
-        .then(pl.format("{} {}, unassisted", p1, st))
+        .then(pl.format("{}, unassisted", scored))
         .otherwise(None)
     )
     return pbp.with_columns(description=description)
