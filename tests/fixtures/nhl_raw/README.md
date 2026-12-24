@@ -60,3 +60,14 @@ team: its 38 misses all say "wide of net", and its 2 teammate blocks carry the o
   `76b864424` (written by the Python scraper, pyarrow). 1,344 R rows, 535 with `game_json`.
 
 `tests/test_schedule_shape.py` builds the cross-season master from both.
+
+## Overtime in the time-on-ice reports
+
+Captured 2026-12-24 from `www.nhl.com/scores/htmlreports/{season}/TH{game}.HTM` (home side), gzipped as served:
+
+- `toi_home_2025020305.html.gz`: a regular-season overtime game (MTL at CBJ). Its overtime rows say `OT`.
+- `toi_home_2022030312.html.gz`: a playoff overtime game (FLA at CAR). Its overtime rows say `4`.
+- `shiftcharts_ot_2025020305.json`: Columbus's 14 overtime shifts of the first game from the league's
+  `shiftcharts` endpoint, five fields each, to check the report against.
+
+`tests/test_fetch_failure_semantics.py` uses all three.
