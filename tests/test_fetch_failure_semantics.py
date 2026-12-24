@@ -8,6 +8,8 @@ from a quiet day. These pin the distinction at each such call site.
 
 from __future__ import annotations
 
+import gzip
+import json
 import sys
 import time
 from pathlib import Path
@@ -400,3 +402,30 @@ def test_an_absent_game_is_not_reclassified_as_failed_by_a_later_endpoint():
     assert r == {"pbp_raw": None, "box_raw": None, "landing": None, "rail": None, "shifts": None}
     assert len(sess.urls) == 1, "the other endpoints must not be fetched for an absent game"
 
+
+
+# ----------------------------------------------------- overtime in the reports ---
+def _report(name):
+    raw = (Path(__file__).parent / "fixtures" / "nhl_raw" / name).read_bytes()
+    return _Session(rules={"htmlreports": _Resp(200, text=gzip.decompress(raw).decode("latin1"))})
+
+
+def test_regular_season_overtime_is_read_from_the_toi_report():
+    """The reports label regular-season overtime "OT", not 4. Requiring a number dropped every
+    overtime shift of each game that came through this path (294 in 2009-10, 129 in 2025-26)."""
+    from nhl_raw import shifts
+
+    rows = shifts._parse_toi_side("20252026", "020305", "H", _report("toi_home_2025020305.html.gz"))
+    path = Path(__file__).parent / "fixtures" / "nhl_raw" / "shiftcharts_ot_2025020305.json"
+    pad = str.zfill  # the report writes 3:11 where the league's feed writes 03:11
+    league = [(r["startTime"], r["endTime"]) for r in json.loads(path.read_text())]
+    ot = [(pad(r["start_time"], 5), pad(r["end_time"], 5)) for r in rows if r["period"] == 4]
+    assert sorted(ot) == sorted(league)
+    assert {r["period"] for r in rows} == {1, 2, 3, 4}
+
+
+def test_playoff_overtime_keeps_its_number():
+    from nhl_raw import shifts
+
+    rows = shifts._parse_toi_side("20222023", "030312", "H", _report("toi_home_2022030312.html.gz"))
+    assert sum(r["period"] == 4 for r in rows) == 14

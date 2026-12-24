@@ -196,7 +196,11 @@ def _parse_toi_side(season: str, gameno: str, side: str, session: requests.Sessi
                 sweater, lf = int(m.group(1)), m.group(2)
             continue
         cells = [td.get_text(strip=True) for td in node.find_all("td")]
-        if len(cells) != 6 or not re.match(r"^\d+$", cells[0]) or not re.match(r"^\d+$", cells[1]):
+        if len(cells) != 6 or not re.match(r"^\d+$", cells[0]):
+            continue
+        # A regular-season report labels overtime "OT"; a playoff one numbers it (4, 5, ...).
+        period = "4" if cells[1] == "OT" else cells[1]
+        if not re.match(r"^\d+$", period):
             continue
         if ":" not in cells[2] or sweater is None:
             continue
@@ -206,7 +210,7 @@ def _parse_toi_side(season: str, gameno: str, side: str, session: requests.Sessi
                 "side": side,
                 "sweater_number": sweater,
                 "last_first": lf,
-                "period": int(cells[1]),
+                "period": int(period),
                 "start_time": re.sub(r"^(\d+:\d+).*", r"\1", cells[2]),
                 "end_time": re.sub(r"^(\d+:\d+).*", r"\1", cells[3]),
                 "duration": cells[4],
