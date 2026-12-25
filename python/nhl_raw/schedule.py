@@ -76,11 +76,20 @@ _SCHEDULE_SCHEMA = {
 }
 
 
+def _full_team_name(team: dict) -> str | None:
+    """Place plus nickname ("Tampa Bay Lightning"), R's ``.nhl_full_team_name()``.
+
+    The league overlaps the two for some teams and seasons ("Utah" + "Utah Hockey
+    Club"), so a word repeated next to itself is dropped."""
+    place = (team.get("placeName") or {}).get("default")
+    if place is None:
+        return None
+    words = f"{place} {(team.get('commonName') or {}).get('default') or ''}".split()
+    return " ".join(w for i, w in enumerate(words) if i == 0 or w != words[i - 1])
+
+
 def _parse_game(g: dict) -> dict:
     home, away = g.get("homeTeam") or {}, g.get("awayTeam") or {}
-
-    def place(t: dict) -> str | None:
-        return (t.get("placeName") or {}).get("default")
 
     return {
         "game_id": g.get("id"),
@@ -90,8 +99,8 @@ def _parse_game(g: dict) -> dict:
         "game_time": g.get("startTimeUTC"),
         "home_team_abbr": home.get("abbrev"),
         "away_team_abbr": away.get("abbrev"),
-        "home_team_name": place(home),
-        "away_team_name": place(away),
+        "home_team_name": _full_team_name(home),
+        "away_team_name": _full_team_name(away),
         "home_score": home.get("score"),
         "away_score": away.get("score"),
         "game_state": g.get("gameState"),
@@ -171,18 +180,22 @@ _LETTERS = {i: chr(ord("A") + i) for i in range(26)}
 def _playoff_context_exprs() -> list[pl.Expr]:
     """R's series_letter / playoff_round / series_game_number, read off the playoff
     game id (``SSSS03RMG``: round, matchup, game) instead of R's carousel + per-series
-    fetches -- the id carries all three. Null on non-playoff rows, as in R."""
+    fetches -- the id carries all three. Null on non-playoff rows, as in R.
+
+    The 12 round-robin games of August 2020 (2019030001-06 and 2019030011-16, matchups 0
+    and 1 of round 0) belong to no series: round 0, letter and game number null, as in R."""
     gid = pl.col("game_id").cast(pl.Utf8)
     is_p = pl.col("game_type") == "P"
     rnd = gid.str.slice(7, 1).cast(pl.Int32)
     matchup = gid.str.slice(8, 1).cast(pl.Int32)
+    in_series = is_p & ~((rnd == 0) & (matchup < 2))
     letter_code = rnd.replace_strict(_ROUND_LETTER_OFFSET, default=None, return_dtype=pl.Int32) + matchup - 1
     return [
-        pl.when(is_p)
+        pl.when(in_series)
         .then(letter_code.replace_strict(_LETTERS, default=None, return_dtype=pl.Utf8))
         .alias("series_letter"),
         pl.when(is_p).then(rnd).alias("playoff_round"),
-        pl.when(is_p).then(gid.str.slice(9, 1).cast(pl.Int32)).alias("series_game_number"),
+        pl.when(in_series).then(gid.str.slice(9, 1).cast(pl.Int32)).alias("series_game_number"),
     ]
 
 

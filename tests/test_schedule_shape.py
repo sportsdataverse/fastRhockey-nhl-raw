@@ -5,6 +5,7 @@ Expected values below are copied from the R-built ``nhl_schedule_2026.parquet`` 
 
 from __future__ import annotations
 
+import json
 import shutil
 from pathlib import Path
 
@@ -12,7 +13,7 @@ import polars as pl
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from nhl_raw import scrape
+from nhl_raw import schedule, scrape
 from nhl_raw.schedule import (
     _SCHEDULE_SCHEMA,
     _playoff_context_exprs,
@@ -51,6 +52,8 @@ R_PLAYOFF = {
     (2025030311, "P"): ("M", 3, 1),
     (2025030415, "P"): ("O", 4, 5),
     (2019030031, "P"): ("T", 0, 1),  # 2020 bubble qualifying round
+    (2019030001, "P"): (None, 0, None),  # 2020 round robin: a playoff game of no series
+    (2019030016, "P"): (None, 0, None),
 }
 
 
@@ -83,6 +86,27 @@ def test_written_schedule_has_r_schema(tmp_path) -> None:
 
 
 FIXTURES = Path(__file__).parent / "fixtures" / "nhl_raw"
+
+
+def test_club_schedule_games_get_full_names_and_the_league_date(monkeypatch) -> None:
+    """Real club schedules (trimmed): "Boston Bruins", not "Boston", as R writes it, and
+    the league's own date where the UTC start falls on the next day."""
+    clubs = json.loads((FIXTURES / "club_schedule_trimmed.json").read_text(encoding="utf-8"))
+    monkeypatch.setattr(schedule, "get_json", lambda url, **_: clubs["/".join(url.split("/")[-2:])])
+
+    bos = schedule.nhl_schedule(2020, teams=["BOS"])
+    cols = ("game_id", "game_date", "away_team_name", "home_team_name", "playoff_round", "series_letter")
+    assert bos.select(cols).rows() == [
+        (2019020010, "2019-10-03", "Boston Bruins", "Dallas Stars", None, None),
+        (2019030001, "2020-08-02", "Philadelphia Flyers", "Boston Bruins", 0, None),
+        (2019030003, "2020-08-05", "Tampa Bay Lightning", "Boston Bruins", 0, None),
+        (2019030005, "2020-08-09", "Boston Bruins", "Washington Capitals", 0, None),
+    ]
+    uta = schedule.nhl_schedule(2025, teams=["UTA"])
+    assert uta.select("game_date", "away_team_name", "home_team_name").rows() == [
+        ("2024-10-08", "Chicago Blackhawks", "Utah Hockey Club"),
+        ("2024-10-10", "Utah Hockey Club", "New York Islanders"),
+    ]
 
 
 def _seasons_dir(tmp_path: Path) -> Path:
