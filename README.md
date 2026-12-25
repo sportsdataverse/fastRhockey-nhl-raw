@@ -202,7 +202,7 @@ Every numbered pipeline stage in `python/` (auto-listed; run subsets with the `s
   uv sync --frozen --all-groups
   uv run --no-sync pytest -q
   uv run --no-sync ruff check python tests
-  for f in scripts/*.sh; do bash -n "$f"; done
+  (for f in scripts/*.sh; do bash -n "$f" || exit 1; done)
   ```
 
 - **Secrets (names only):** `SDV_GH_TOKEN` lets the trigger workflow start the build in `fastRhockey-nhl-data`; the built-in `GITHUB_TOKEN` commits to this repository.
