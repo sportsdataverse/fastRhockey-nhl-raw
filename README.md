@@ -70,7 +70,7 @@ The files are committed here. This repository publishes no releases. A season is
 |---|---|
 | `nhl/nhl_schedule_master.parquet` | Every game of every season, in one table |
 | `nhl/schedules/` | One schedule per season |
-| `nhl/json/raw/` | Each game as the NHL API returned it, one file per game id |
+| `nhl/json/raw/` | Each game's responses from four NHL API pages plus its shift chart, put together in one file per game id |
 | `nhl/json/final/` | Each game after cleaning. The build reads these |
 | `nhl/players/` | One file per player |
 | `nhl/nhl_player_bio.parquet` | Player details from those files, in one table |
@@ -115,7 +115,7 @@ Other game ids are in `nhl/nhl_schedule_master.parquet`.
 | `NHL_RAW_ARGS="-s 2027 -e 2027" bash scripts/nhl_raw.sh 01` | Runs the numbered stages you name and commits nothing |
 
 - **Reprocess or recreate:** `-r TRUE`, the default, fetches every game of the season again. Use `-r FALSE` to resume a run that stopped.
-- **A push to `main` starts the NHL data build** through `fastRhockey_nhl_data_trigger.yml`. Put `[skip ci]` in the message of a commit that changes no data.
+- **A push to `main` starts the NHL data build** through `fastRhockey_nhl_data_trigger.yml`. A push that changes only `nhl/pregame/` doesn't: the next daily build picks those files up. Put `[skip ci]` in the message of a commit that changes no data.
 
 ## **Repository layout**
 
