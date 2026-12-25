@@ -1,20 +1,24 @@
-# fastRhockey-nhl-raw
+# **fastRhockey-nhl-raw** <a href='https://fastRhockey.sportsdataverse.org/'><img alt="fastRhockey hex logo" src='https://raw.githubusercontent.com/sportsdataverse/fastRhockey/main/logo.png' align="right" width="20%" min-width="100px"/></a>
 
-Raw NHL game JSON data scraped from the NHL API via [fastRhockey](https://github.com/sportsdataverse/fastRhockey).
+**Raw NHL data: one JSON file per game plus season schedules, saved daily in season from the NHL API and built into tables by `fastRhockey-nhl-data`.**
 
-```mermaid
-  graph LR;
-    A[fastRhockey-nhl-raw]-->B[fastRhockey-nhl-data];
-    B[fastRhockey-nhl-data]-->C1[nhl_pbp_full];
-    B[fastRhockey-nhl-data]-->C2[nhl_pbp_lite];
-    B[fastRhockey-nhl-data]-->C3[nhl_team_boxscores];
-    B[fastRhockey-nhl-data]-->C4[nhl_player_boxscores];
-    B[fastRhockey-nhl-data]-->C5[nhl_rosters];
-    B[fastRhockey-nhl-data]-->C6[nhl_schedules];
+<!-- badges: start -->
 
-```
+[![daily scrape](https://img.shields.io/github/actions/workflow/status/sportsdataverse/fastRhockey-nhl-raw/scrape_nhl_raw.yml?branch=main&label=daily%20scrape&logo=github&style=for-the-badge)](https://github.com/sportsdataverse/fastRhockey-nhl-raw/actions/workflows/scrape_nhl_raw.yml?query=branch%3Amain)
+[![tests](https://img.shields.io/github/actions/workflow/status/sportsdataverse/fastRhockey-nhl-raw/tests.yml?branch=main&label=tests&logo=github&style=for-the-badge)](https://github.com/sportsdataverse/fastRhockey-nhl-raw/actions/workflows/tests.yml?query=branch%3Amain)
+[![orphan scripts](https://img.shields.io/github/actions/workflow/status/sportsdataverse/fastRhockey-nhl-raw/orphan_scripts.yml?branch=main&label=orphan%20scripts&logo=github&style=for-the-badge)](https://github.com/sportsdataverse/fastRhockey-nhl-raw/actions/workflows/orphan_scripts.yml?query=branch%3Amain)
+[![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-blue.svg?style=for-the-badge)](https://github.com/sportsdataverse/fastRhockey-nhl-raw/blob/main/LICENSE)
+[![Contributors](https://img.shields.io/github/contributors/sportsdataverse/fastRhockey-nhl-raw?style=for-the-badge)](https://github.com/sportsdataverse/fastRhockey-nhl-raw/graphs/contributors)
+[![GitHub stars](https://img.shields.io/github/stars/sportsdataverse/fastRhockey-nhl-raw?logo=github&style=for-the-badge)](https://github.com/sportsdataverse/fastRhockey-nhl-raw)
+[![X Follow](https://img.shields.io/twitter/follow/SportsDataverse?color=blue&label=%40SportsDataverse&logo=x&style=for-the-badge)](https://x.com/SportsDataverse)
 
-## fastRhockey NHL workflow diagram
+<!-- badges: end -->
+
+## **fastRhockey NHL workflow diagram**
+
+This repository saves what the NHL API returns, one JSON file per game. [`fastRhockey-nhl-data`](https://github.com/sportsdataverse/fastRhockey-nhl-data)
+compiles those files into one table per season and publishes them as GitHub releases on
+[`sportsdataverse-data`](https://github.com/sportsdataverse/sportsdataverse-data/releases).
 
 ```mermaid
 flowchart TB;
@@ -57,18 +61,63 @@ flowchart TB;
 
 ```
 
-## sportsdataverse-data releases
+## **What it produces**
 
-| Release tag | Content |
-|-----|---------|
-| [`nhl_pbp_full`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/nhl_pbp_full) | NHL play-by-play data (full, includes shifts) |
-| [`nhl_pbp_lite`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/nhl_pbp_lite) | NHL play-by-play data (lite, no shift CHANGE events) |
-| [`nhl_team_boxscores`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/nhl_team_boxscores) | NHL team box scores |
-| [`nhl_player_boxscores`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/nhl_player_boxscores) | NHL player box scores (skaters + goalies) |
-| [`nhl_rosters`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/nhl_rosters) | NHL rosters |
-| [`nhl_schedules`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/nhl_schedules) | NHL schedules |
+The files are committed here. This repository publishes no releases. A season is the year it ends in: 2027 is
+2026-27. Seasons start in 2009-10.
 
-## Repository layout
+| Folder or file | What it holds |
+|---|---|
+| `nhl/nhl_schedule_master.parquet` | Every game of every season, in one table |
+| `nhl/schedules/` | One schedule per season |
+| `nhl/json/raw/` | Each game's responses from four NHL API pages plus its shift chart, put together in one file per game id |
+| `nhl/json/final/` | Each game after cleaning. The build reads these |
+| `nhl/players/` | One file per player |
+| `nhl/nhl_player_bio.parquet` | Player details from those files, in one table |
+| `nhl/pregame/` | Probable goalies and injuries before each game |
+
+### **Pregame snapshots**
+
+Probable goalies and injuries are only ever shown as they stand now, so what was known before a game is gone once it is
+played. `scripts/nhl_pregame_snapshot.sh` keeps it. On NHL game days it checks ESPN's scoreboard and injury list every 30
+minutes and saves a capture when a goalie, a goalie's status or an injury changed. Capture started on November 25, 2026, and
+earlier dates can't be recovered.
+
+| Path | Content |
+|---|---|
+| `nhl/pregame/{END_YEAR}/{YYYY-MM-DD}.json` | `date`; `probed` (every check, UTC); `events` (ESPN event id, start time, both teams); `captures` (`captured_at`, `probables`, `injuries`), one per change |
+
+Run one check by hand with `bash scripts/nhl_pregame_snapshot.sh`; add `COMMIT=1` to commit it.
+`fastRhockey-nhl-data` turns the files into the `nhl_pregame_snapshots` release.
+
+## **Usage**
+
+### **Use the data**
+
+Most people want the finished tables, not these files. [`fastRhockey`](https://fastRhockey.sportsdataverse.org/) loads them in R, and
+[`sportsdataverse`](https://py.sportsdataverse.org/) loads them in Python. To read one stored game yourself:
+
+```python
+import requests
+
+base = "https://raw.githubusercontent.com/sportsdataverse/fastRhockey-nhl-raw/main"
+game = requests.get(f"{base}/nhl/json/final/2026020600.json").json()
+```
+
+Other game ids are in `nhl/nhl_schedule_master.parquet`.
+
+### **Run the scrapers**
+
+| Command | What it does |
+|---|---|
+| `bash scripts/daily_nhl_scraper.sh -s 2027 -e 2027` | Scrapes the season's schedule and games, commits and **pushes** |
+| `bash scripts/daily_nhl_scraper.sh -s 2027 -e 2027 -r FALSE` | The same, skipping games already saved |
+| `NHL_RAW_ARGS="-s 2027 -e 2027" bash scripts/nhl_raw.sh 01` | Runs the numbered stages you name and commits nothing |
+
+- **Reprocess or recreate:** `-r TRUE`, the default, fetches every game of the season again. Use `-r FALSE` to resume a run that stopped.
+- **A push to `main` starts the NHL data build** through `fastRhockey_nhl_data_trigger.yml`. A push that changes only `nhl/pregame/` doesn't: the next daily build picks those files up. Put `[skip ci]` in the message of a commit that changes no data.
+
+## **Repository layout**
 
 <!-- BEGIN GENERATED: layout -->
 
@@ -98,7 +147,7 @@ fastRhockey-nhl-raw/
 
 `nhl/nhl_schedule_master.parquet` is the canonical cross-season schedule, rebuilt by every season run; `nhl/nhl_schedule_master.rds` is R-legacy and frozen at 2025-26.
 
-## Reports & explainers
+## **Reports & explainers**
 
 <!-- BEGIN GENERATED: reports -->
 
@@ -108,7 +157,7 @@ fastRhockey-nhl-raw/
 
 <!-- END GENERATED: reports -->
 
-## Automation & status
+## **Automation & status**
 
 <!-- BEGIN GENERATED: status -->
 
@@ -123,60 +172,21 @@ fastRhockey-nhl-raw/
 - **Scraping workflow** runs daily during the NHL season
 - On push, triggers the [fastRhockey-nhl-data](https://github.com/sportsdataverse/fastRhockey-nhl-data) repo to compile datasets
 
-## Pregame snapshots
-
-Probable goalies and the league injury list are current-state feeds: once a game is played,
-what was known before puck drop is gone. Stage 03 keeps it. Every 30 minutes from 11:00 to
-03:00 UTC on NHL game days (October to June) it fetches the ESPN Site v2 scoreboard for the
-ET game date and the league injury list, and keeps the capture only if a goalie, a goalie's
-Expected / Confirmed status, or an injury status changed.
-
-| Path | Content |
-|---|---|
-| `nhl/pregame/{END_YEAR}/{YYYY-MM-DD}.json` | `date`; `probed` (every probe time, UTC); `events` (ESPN event id, start time, both teams); `captures` (`captured_at`, `probables`, `injuries`), one per state change |
-
-Scheduled on the droplet by [sdv-orch](https://github.com/sportsdataverse/sdv-orch) (Prefect),
-the orchestrator that already runs the daily scrape (`run-pipeline/daily-nhl`). There is no cron
-line. The `nhl-pregame` flow has two deployments (UTC):
-
-| Deployment | Schedule | Does |
-|---|---|---|
-| `nhl-pregame/nhl-pregame-probe` | `*/30 11-23,0-2 * 10-12,1-6 *` | one probe; commits nothing |
-| `nhl-pregame/nhl-pregame-commit` | `0 3 * 10-12,1-6 *` | last probe, then commits + pushes `nhl/pregame` only (`COMMIT=1`) |
-
-Both hold the same repo-writer slot as the daily scrape, so neither touches the checkout while
-the scrape commits. A probe that waits more than 25 minutes for it skips (the next probe takes
-the sample); the commit run waits up to 4 hours. A pregame commit does not trigger the nhl-data
-season build. fastRhockey-nhl-data's pregame compile turns the files into the
-`nhl_pregame_snapshots` release, one row per state with `valid_from` / `valid_to`, on its daily run.
-
-Run one probe by hand with `bash scripts/nhl_pregame_snapshot.sh` (add `COMMIT=1` to commit), or
-through the orchestrator with `prefect deployment run 'nhl-pregame/nhl-pregame-probe'`. Scheduled
-runs log to Prefect: watch them with `journalctl -u sdv-orch-flows -f | grep -i pregame`, or read
-one run with `prefect flow-run logs <id>`.
-
-## Related repositories
-
-[fastRhockey-nhl-raw data repository (source: NHL API)](https://github.com/sportsdataverse/fastRhockey-nhl-raw)
-
-[fastRhockey-nhl-data repository (source: NHL API)](https://github.com/sportsdataverse/fastRhockey-nhl-data)
-
-[fastRhockey-pwhl-raw data repository (source: HockeyTech API)](https://github.com/sportsdataverse/fastRhockey-pwhl-raw)
-
-[fastRhockey-pwhl-data repository (source: HockeyTech API)](https://github.com/sportsdataverse/fastRhockey-pwhl-data)
-
-[fastRhockey-data legacy repository (archived; sources: NHL Stats API + PHF)](https://github.com/sportsdataverse/fastRhockey-data)
-
-## Part of the [SportsDataverse](https://sportsdataverse.org/)
-
-## Consumers
+## **Consumers**
 
 The packages that read what this repo produces:
 
-- **R:** [fastRhockey](https://fastRhockey.sportsdataverse.org) — docs at <https://fastRhockey.sportsdataverse.org>
-- **Python:** [`sportsdataverse.nhl`](https://github.com/sportsdataverse/sportsdataverse-py) — docs at <https://py.sportsdataverse.org>
+- **R:** [fastRhockey](https://fastRhockey.sportsdataverse.org): docs at <https://fastRhockey.sportsdataverse.org>
+- **Python:** [`sportsdataverse.nhl`](https://github.com/sportsdataverse/sportsdataverse-py): docs at <https://py.sportsdataverse.org>
 
-## Stage inventory
+Related repositories:
+
+- [fastRhockey-nhl-data repository (source: NHL API)](https://github.com/sportsdataverse/fastRhockey-nhl-data)
+- [fastRhockey-pwhl-raw data repository (source: HockeyTech API)](https://github.com/sportsdataverse/fastRhockey-pwhl-raw)
+- [fastRhockey-pwhl-data repository (source: HockeyTech API)](https://github.com/sportsdataverse/fastRhockey-pwhl-data)
+- [fastRhockey-data legacy repository (archived; sources: NHL Stats API + PHF)](https://github.com/sportsdataverse/fastRhockey-data)
+
+## **Stage inventory**
 
 Every numbered pipeline stage in `python/` (auto-listed; run subsets with the `scripts/*.sh` drivers by number or name):
 
@@ -184,7 +194,75 @@ Every numbered pipeline stage in `python/` (auto-listed; run subsets with the `s
 - `python/nhl_raw_02_players_scrape.py`
 - `python/nhl_raw_03_pregame_snapshot.py` (driver: `scripts/nhl_pregame_snapshot.sh`)
 
-## License
+## **Maintainer setup**
+
+- **Python 3 with [uv](https://docs.astral.sh/uv/).** These are the checks `tests.yml` runs:
+
+  ```sh
+  uv sync --frozen --all-groups
+  uv run --no-sync pytest -q
+  uv run --no-sync ruff check python tests
+  (for f in scripts/*.sh; do bash -n "$f" || exit 1; done)
+  ```
+
+- **Secrets (names only):** `SDV_GH_TOKEN` lets the trigger workflow start the build in `fastRhockey-nhl-data`; the built-in `GITHUB_TOKEN` commits to this repository.
+- Contributions are welcome: open an issue or a pull request.
+
+## **The SportsDataverse**
+
+`fastRhockey-nhl-raw` is part of the [SportsDataverse](https://sportsdataverse.org/), a set of
+open-source packages for sports data. It stores the raw NHL data behind the tables that `fastRhockey` and the Python package load.
+
+| Package | Sport / Scope |
+|---|---|
+| [**cfbfastR**](https://cfbfastR.sportsdataverse.org/) | College football |
+| [**hoopR**](https://hoopR.sportsdataverse.org/) | Men's basketball (NBA and NCAA) |
+| [**wehoop**](https://wehoop.sportsdataverse.org/) | Women's basketball (WNBA and NCAA) |
+| [**fastRhockey**](https://fastRhockey.sportsdataverse.org/) | Hockey (NHL and PWHL) |
+| [**baseballr**](https://billpetti.github.io/baseballr/) | Baseball (MLB, MiLB, NCAA) |
+| [**softballR**](https://github.com/sportsdataverse/softballR) | College softball |
+| [**oddsapiR**](https://oddsapiR.sportsdataverse.org/) | Sports betting odds |
+| [**recruitR**](https://recruitR.sportsdataverse.org/) | College football recruiting |
+| [**usfootballR**](https://usfootballR.sportsdataverse.org/) | US soccer |
+| [**cfbseedR**](https://cfbseedR.sportsdataverse.org/) · [**cfb4th**](https://cfb4th.sportsdataverse.org/) | CFB playoff simulation · fourth-down decisions |
+| [**cfbplotR**](https://cfbplotR.sportsdataverse.org/) · [**sdvplotR**](https://sdvplotR.sportsdataverse.org/) · [**sportyR**](https://sportyR.sportsdataverse.org/) | Logos, colors, tables · playing surfaces |
+| [**sportsdataverse-R**](https://r.sportsdataverse.org/) | Umbrella R metapackage |
+| [**sportsdataverse-py**](https://py.sportsdataverse.org/) · [**sportsdataverse.js**](https://js.sportsdataverse.org/) | Python and Node.js |
+
+See the full ecosystem at [sportsdataverse.org](https://sportsdataverse.org/).
+
+## **Follow the [SportsDataverse](https://x.com/SportsDataverse) on X and star this repo**
+
+[![X Follow](https://img.shields.io/twitter/follow/SportsDataverse?color=blue&label=%40SportsDataverse&logo=x&style=for-the-badge)](https://x.com/SportsDataverse)
+
+[![GitHub stars](https://img.shields.io/github/stars/sportsdataverse/fastRhockey-nhl-raw.svg?color=eee&logo=github&style=for-the-badge&label=Star%20fastRhockey--nhl--raw&maxAge=2592000)](https://github.com/sportsdataverse/fastRhockey-nhl-raw)
+
+## **Our Authors**
+
+- [Ben Howell](https://x.com/BenHowell71)
+  <a href="https://x.com/BenHowell71" target="blank"><img src="https://img.shields.io/twitter/follow/BenHowell71?color=blue&label=%40BenHowell71&logo=x&style=for-the-badge" alt="@BenHowell71" /></a>
+  <a href="https://github.com/BenHowell71" target="blank"><img src="https://img.shields.io/github/followers/BenHowell71?color=eee&logo=Github&style=for-the-badge" alt="@BenHowell71" /></a>
+
+- [Saiem Gilani](https://x.com/saiemgilani)
+  <a href="https://x.com/saiemgilani" target="blank"><img src="https://img.shields.io/twitter/follow/saiemgilani?color=blue&label=%40saiemgilani&logo=x&style=for-the-badge" alt="@saiemgilani" /></a>
+  <a href="https://github.com/saiemgilani" target="blank"><img src="https://img.shields.io/github/followers/saiemgilani?color=eee&logo=Github&style=for-the-badge" alt="@saiemgilani" /></a>
+
+Contributor: [Alyssa Longmuir](https://x.com/alyssastweeting).
+
+## **Citations**
+
+To cite this data in publications, please use:
+
+```bibtex
+@misc{fastRhockey_nhl_raw,
+  author = {Howell, Ben and Gilani, Saiem},
+  title = {fastRhockey-nhl-raw: raw NHL data for the SportsDataverse},
+  url = {https://github.com/sportsdataverse/fastRhockey-nhl-raw},
+  year = {2026}
+}
+```
+
+## **License**
 
 The data in this repository and its releases is licensed under the [Creative Commons Attribution 4.0 International license (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/); see [LICENSE](LICENSE). You may share and adapt SportsDataverse's part of it for any purpose, including commercially, as long as you give credit. Suggested credit: "Data: SportsDataverse (sportsdataverse.org), CC BY 4.0."
 
