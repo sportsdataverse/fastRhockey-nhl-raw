@@ -112,7 +112,7 @@ Other game ids are in `nhl/nhl_schedule_master.parquet`.
 |---|---|
 | `bash scripts/daily_nhl_scraper.sh -s 2027 -e 2027` | Scrapes the season's schedule and games, commits and **pushes** |
 | `bash scripts/daily_nhl_scraper.sh -s 2027 -e 2027 -r FALSE` | The same, skipping games already saved |
-| `bash scripts/nhl_raw.sh` | Runs the numbered stages in order; add stage numbers to run a few |
+| `NHL_RAW_ARGS="-s 2027 -e 2027" bash scripts/nhl_raw.sh 01` | Runs the numbered stages you name and commits nothing |
 
 - **Reprocess or recreate:** `-r TRUE`, the default, fetches every game of the season again. Use `-r FALSE` to resume a run that stopped.
 - **A push to `main` starts the NHL data build** through `fastRhockey_nhl_data_trigger.yml`. Put `[skip ci]` in the message of a commit that changes no data.
