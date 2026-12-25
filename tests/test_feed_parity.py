@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 
 import polars as pl
-from nhl_raw.feed import build_pbp
+from nhl_raw.feed import _FEED_FIELDS, build_pbp
 
 FIX = Path(__file__).parent / "fixtures" / "nhl_raw"
 GID = 2024020001
@@ -305,4 +305,6 @@ def test_output_columns_match_r_shape_2024020001() -> None:
     ):
         assert got.schema[c] == pl.Int64, c
     assert "event_team" not in got.columns
-    assert set(got.columns) <= set().union(*(r.keys() for r in final["all_plays"])) | {"event_team_abbr"}
+    # R never wrote the feed's own fields; they are the only columns allowed beyond its shape.
+    r_shape = set().union(*(r.keys() for r in final["all_plays"])) | {"event_team_abbr"}
+    assert set(got.columns) - r_shape == {*_FEED_FIELDS, "home_team_id", "away_team_id"}

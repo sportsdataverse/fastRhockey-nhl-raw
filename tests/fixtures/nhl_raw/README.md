@@ -40,6 +40,12 @@ parses it. The same file is fastRhockey's `tests/testthat/fixtures/nhl/boxscore_
 `final_2024020001.json` was written before misses named where the shot went and before a teammate's block kept its
 team: its 38 misses all say "wide of net", and its 2 teammate blocks carry the opponent.
 
+## The feed's own fields (`tests/test_feed_fields.py`)
+
+- `plays_2012020300.json`: 13 real plays, the first of each kind, from the `pbp_raw` of `nhl/json/raw/2012020300.json`,
+  with the two teams' ids and abbreviations and an empty `rosterSpots`. The feed has no `homeTeamDefendingSide` key
+  before 2019-20, which is what this game tests. The other tests there use `raw_2024020001.json` and `blocked_shots.json`.
+
 ## Double-encoded shift names (game 2025020004, TOR at MTL, 2025-10-08)
 
 - `shiftcharts_2025020004.json.gz`: the `api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId=2025020004`
