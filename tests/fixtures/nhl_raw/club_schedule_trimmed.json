@@ -1,0 +1,692 @@
+{
+ "BOS/20192020": {
+  "previousSeason": 20182019,
+  "currentSeason": 20192020,
+  "nextSeason": 20202021,
+  "howToWatch": {
+   "url": "https://www.nhl.com/bruins/team/broadcast-schedule",
+   "text": "Where to Watch"
+  },
+  "clubTimezone": "US/Eastern",
+  "clubUTCOffset": "-04:00",
+  "games": [
+   {
+    "id": 2019020010,
+    "season": 20192020,
+    "gameType": 2,
+    "gameDate": "2019-10-03",
+    "venue": {
+     "default": "American Airlines Center"
+    },
+    "neutralSite": false,
+    "startTimeUTC": "2019-10-04T00:30:00Z",
+    "easternUTCOffset": "-04:00",
+    "venueUTCOffset": "-05:00",
+    "venueTimezone": "US/Central",
+    "gameState": "OFF",
+    "gameScheduleState": "OK",
+    "tvBroadcasts": [
+     {
+      "id": 283,
+      "market": "N",
+      "countryCode": "CA",
+      "network": "SN360",
+      "sequenceNumber": 114
+     },
+     {
+      "id": 31,
+      "market": "A",
+      "countryCode": "US",
+      "network": "NESN",
+      "sequenceNumber": 418
+     },
+     {
+      "id": 20,
+      "market": "H",
+      "countryCode": "US",
+      "network": "FS-SW",
+      "sequenceNumber": 332
+     }
+    ],
+    "awayTeam": {
+     "id": 6,
+     "commonName": {
+      "default": "Bruins"
+     },
+     "placeName": {
+      "default": "Boston"
+     },
+     "placeNameWithPreposition": {
+      "default": "Boston",
+      "fr": "de Boston"
+     },
+     "abbrev": "BOS",
+     "logo": "https://assets.nhle.com/logos/nhl/svg/BOS_20082009-20222023_light.svg",
+     "darkLogo": "https://assets.nhle.com/logos/nhl/svg/BOS_20082009-20222023_dark.svg",
+     "awaySplitSquad": false,
+     "score": 2
+    },
+    "homeTeam": {
+     "id": 25,
+     "commonName": {
+      "default": "Stars"
+     },
+     "placeName": {
+      "default": "Dallas"
+     },
+     "placeNameWithPreposition": {
+      "default": "Dallas",
+      "fr": "de Dallas"
+     },
+     "abbrev": "DAL",
+     "logo": "https://assets.nhle.com/logos/nhl/svg/DAL_20122013-20202021_light.svg",
+     "darkLogo": "https://assets.nhle.com/logos/nhl/svg/DAL_20122013-20202021_dark.svg",
+     "homeSplitSquad": false,
+     "score": 1
+    },
+    "periodDescriptor": {
+     "number": 3,
+     "periodType": "REG",
+     "maxRegulationPeriods": 3
+    },
+    "gameOutcome": {
+     "lastPeriodType": "REG"
+    },
+    "winningGoalie": {
+     "playerId": 8471695,
+     "firstInitial": {
+      "default": "T."
+     },
+     "lastName": {
+      "default": "Rask"
+     }
+    },
+    "winningGoalScorer": {
+     "playerId": 8478046,
+     "firstInitial": {
+      "default": "D."
+     },
+     "lastName": {
+      "default": "Heinen"
+     }
+    },
+    "threeMinRecap": "/video/recap-bos-2-dal-1-309727884",
+    "gameCenterLink": "/gamecenter/bos-vs-dal/2019/10/03/2019020010"
+   },
+   {
+    "id": 2019030001,
+    "season": 20192020,
+    "gameType": 3,
+    "gameDate": "2020-08-02",
+    "venue": {
+     "default": "Scotiabank Arena"
+    },
+    "neutralSite": true,
+    "startTimeUTC": "2020-08-02T19:00:00Z",
+    "easternUTCOffset": "-04:00",
+    "venueUTCOffset": "-04:00",
+    "venueTimezone": "America/Toronto",
+    "gameState": "OFF",
+    "gameScheduleState": "OK",
+    "tvBroadcasts": [
+     {
+      "id": 29,
+      "market": "N",
+      "countryCode": "US",
+      "network": "NBC",
+      "sequenceNumber": 23
+     },
+     {
+      "id": 282,
+      "market": "N",
+      "countryCode": "CA",
+      "network": "SN",
+      "sequenceNumber": 107
+     },
+     {
+      "id": 281,
+      "market": "N",
+      "countryCode": "CA",
+      "network": "TVAS",
+      "sequenceNumber": 120
+     }
+    ],
+    "awayTeam": {
+     "id": 4,
+     "commonName": {
+      "default": "Flyers"
+     },
+     "placeName": {
+      "default": "Philadelphia",
+      "fr": "Philadelphie"
+     },
+     "placeNameWithPreposition": {
+      "default": "Philadelphia",
+      "fr": "de Philadelphie"
+     },
+     "abbrev": "PHI",
+     "logo": "https://assets.nhle.com/logos/nhl/svg/PHI_19992000-20222023_light.svg",
+     "darkLogo": "https://assets.nhle.com/logos/nhl/svg/PHI_19992000-20222023_dark.svg",
+     "awaySplitSquad": false,
+     "score": 4
+    },
+    "homeTeam": {
+     "id": 6,
+     "commonName": {
+      "default": "Bruins"
+     },
+     "placeName": {
+      "default": "Boston"
+     },
+     "placeNameWithPreposition": {
+      "default": "Boston",
+      "fr": "de Boston"
+     },
+     "abbrev": "BOS",
+     "logo": "https://assets.nhle.com/logos/nhl/svg/BOS_20082009-20222023_light.svg",
+     "darkLogo": "https://assets.nhle.com/logos/nhl/svg/BOS_20082009-20222023_dark.svg",
+     "homeSplitSquad": false,
+     "score": 1
+    },
+    "periodDescriptor": {
+     "number": 3,
+     "periodType": "REG",
+     "maxRegulationPeriods": 3
+    },
+    "gameOutcome": {
+     "lastPeriodType": "REG"
+    },
+    "winningGoalie": {
+     "playerId": 8479394,
+     "firstInitial": {
+      "default": "C."
+     },
+     "lastName": {
+      "default": "Hart"
+     }
+    },
+    "winningGoalScorer": {
+     "playerId": 8470775,
+     "firstInitial": {
+      "default": "N."
+     },
+     "lastName": {
+      "default": "Thompson"
+     }
+    },
+    "condensedGame": "/video/rr-phi-bos-317805464",
+    "gameCenterLink": "/gamecenter/phi-vs-bos/2020/08/02/2019030001"
+   },
+   {
+    "id": 2019030003,
+    "season": 20192020,
+    "gameType": 3,
+    "gameDate": "2020-08-05",
+    "venue": {
+     "default": "Scotiabank Arena"
+    },
+    "neutralSite": true,
+    "startTimeUTC": "2020-08-05T20:00:00Z",
+    "easternUTCOffset": "-04:00",
+    "venueUTCOffset": "-04:00",
+    "venueTimezone": "America/Toronto",
+    "gameState": "OFF",
+    "gameScheduleState": "OK",
+    "tvBroadcasts": [
+     {
+      "id": 241,
+      "market": "N",
+      "countryCode": "US",
+      "network": "NBCSN",
+      "sequenceNumber": 25
+     },
+     {
+      "id": 337,
+      "market": "N",
+      "countryCode": "US",
+      "network": "NHL.TV",
+      "sequenceNumber": 28
+     },
+     {
+      "id": 282,
+      "market": "N",
+      "countryCode": "CA",
+      "network": "SN",
+      "sequenceNumber": 107
+     },
+     {
+      "id": 281,
+      "market": "N",
+      "countryCode": "CA",
+      "network": "TVAS",
+      "sequenceNumber": 120
+     },
+     {
+      "id": 31,
+      "market": "H",
+      "countryCode": "US",
+      "network": "NESN",
+      "sequenceNumber": 418
+     },
+     {
+      "id": 12,
+      "market": "A",
+      "countryCode": "US",
+      "network": "FS-F",
+      "sequenceNumber": 314
+     }
+    ],
+    "awayTeam": {
+     "id": 14,
+     "commonName": {
+      "default": "Lightning"
+     },
+     "placeName": {
+      "default": "Tampa Bay"
+     },
+     "placeNameWithPreposition": {
+      "default": "Tampa Bay",
+      "fr": "de Tampa Bay"
+     },
+     "abbrev": "TBL",
+     "logo": "https://assets.nhle.com/logos/nhl/svg/TBL_light.svg",
+     "darkLogo": "https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg",
+     "awaySplitSquad": false,
+     "score": 3
+    },
+    "homeTeam": {
+     "id": 6,
+     "commonName": {
+      "default": "Bruins"
+     },
+     "placeName": {
+      "default": "Boston"
+     },
+     "placeNameWithPreposition": {
+      "default": "Boston",
+      "fr": "de Boston"
+     },
+     "abbrev": "BOS",
+     "logo": "https://assets.nhle.com/logos/nhl/svg/BOS_20082009-20222023_light.svg",
+     "darkLogo": "https://assets.nhle.com/logos/nhl/svg/BOS_20082009-20222023_dark.svg",
+     "homeSplitSquad": false,
+     "score": 2
+    },
+    "periodDescriptor": {
+     "number": 3,
+     "periodType": "REG",
+     "maxRegulationPeriods": 3
+    },
+    "gameOutcome": {
+     "lastPeriodType": "REG"
+    },
+    "winningGoalie": {
+     "playerId": 8476883,
+     "firstInitial": {
+      "default": "A."
+     },
+     "lastName": {
+      "default": "Vasilevskiy",
+      "cs": "Vasilevskij",
+      "fi": "Vasilevski",
+      "sk": "Vasilevskij"
+     }
+    },
+    "winningGoalScorer": {
+     "playerId": 8474870,
+     "firstInitial": {
+      "default": "T."
+     },
+     "lastName": {
+      "default": "Johnson"
+     }
+    },
+    "threeMinRecap": "/video/recap-tbl-3-bos-2-317912032",
+    "condensedGame": "/video/rr-tbl-bos-317912098",
+    "gameCenterLink": "/gamecenter/tbl-vs-bos/2020/08/05/2019030003"
+   },
+   {
+    "id": 2019030005,
+    "season": 20192020,
+    "gameType": 3,
+    "gameDate": "2020-08-09",
+    "venue": {
+     "default": "Scotiabank Arena"
+    },
+    "neutralSite": true,
+    "startTimeUTC": "2020-08-09T16:00:00Z",
+    "easternUTCOffset": "-04:00",
+    "venueUTCOffset": "-04:00",
+    "venueTimezone": "America/Toronto",
+    "gameState": "OFF",
+    "gameScheduleState": "OK",
+    "tvBroadcasts": [
+     {
+      "id": 241,
+      "market": "N",
+      "countryCode": "US",
+      "network": "NBCSN",
+      "sequenceNumber": 25
+     },
+     {
+      "id": 337,
+      "market": "N",
+      "countryCode": "US",
+      "network": "NHL.TV",
+      "sequenceNumber": 28
+     },
+     {
+      "id": 282,
+      "market": "N",
+      "countryCode": "CA",
+      "network": "SN",
+      "sequenceNumber": 107
+     },
+     {
+      "id": 281,
+      "market": "N",
+      "countryCode": "CA",
+      "network": "TVAS",
+      "sequenceNumber": 120
+     },
+     {
+      "id": 31,
+      "market": "A",
+      "countryCode": "US",
+      "network": "NESN",
+      "sequenceNumber": 418
+     },
+     {
+      "id": 320,
+      "market": "H",
+      "countryCode": "US",
+      "network": "NBCSWA",
+      "sequenceNumber": 380
+     }
+    ],
+    "awayTeam": {
+     "id": 6,
+     "commonName": {
+      "default": "Bruins"
+     },
+     "placeName": {
+      "default": "Boston"
+     },
+     "placeNameWithPreposition": {
+      "default": "Boston",
+      "fr": "de Boston"
+     },
+     "abbrev": "BOS",
+     "logo": "https://assets.nhle.com/logos/nhl/svg/BOS_20082009-20222023_light.svg",
+     "darkLogo": "https://assets.nhle.com/logos/nhl/svg/BOS_20082009-20222023_dark.svg",
+     "awaySplitSquad": false,
+     "score": 1
+    },
+    "homeTeam": {
+     "id": 15,
+     "commonName": {
+      "default": "Capitals"
+     },
+     "placeName": {
+      "default": "Washington"
+     },
+     "placeNameWithPreposition": {
+      "default": "Washington",
+      "fr": "de Washington"
+     },
+     "abbrev": "WSH",
+     "logo": "https://assets.nhle.com/logos/nhl/svg/WSH_light.svg",
+     "darkLogo": "https://assets.nhle.com/logos/nhl/svg/WSH_dark.svg",
+     "homeSplitSquad": false,
+     "score": 2
+    },
+    "periodDescriptor": {
+     "number": 3,
+     "periodType": "REG",
+     "maxRegulationPeriods": 3
+    },
+    "gameOutcome": {
+     "lastPeriodType": "REG"
+    },
+    "winningGoalie": {
+     "playerId": 8474651,
+     "firstInitial": {
+      "default": "B."
+     },
+     "lastName": {
+      "default": "Holtby"
+     }
+    },
+    "winningGoalScorer": {
+     "playerId": 8476880,
+     "firstInitial": {
+      "default": "T."
+     },
+     "lastName": {
+      "default": "Wilson"
+     }
+    },
+    "threeMinRecap": "/video/recap-bos-1-wsh-2-318353450",
+    "condensedGame": "/video/rr-bos-wsh-318354378",
+    "gameCenterLink": "/gamecenter/bos-vs-wsh/2020/08/09/2019030005"
+   }
+  ]
+ },
+ "UTA/20242025": {
+  "previousSeason": 20232024,
+  "currentSeason": 20242025,
+  "nextSeason": 20252026,
+  "clubTimezone": "America/Denver",
+  "clubUTCOffset": "-06:00",
+  "games": [
+   {
+    "id": 2024020005,
+    "season": 20242025,
+    "gameType": 2,
+    "gameDate": "2024-10-08",
+    "venue": {
+     "default": "Delta Center"
+    },
+    "neutralSite": false,
+    "startTimeUTC": "2024-10-09T02:00:00Z",
+    "easternUTCOffset": "-04:00",
+    "venueUTCOffset": "-06:00",
+    "venueTimezone": "America/Denver",
+    "gameState": "OFF",
+    "gameScheduleState": "OK",
+    "tvBroadcasts": [
+     {
+      "id": 309,
+      "market": "N",
+      "countryCode": "US",
+      "network": "ESPN",
+      "sequenceNumber": 10
+     },
+     {
+      "id": 329,
+      "market": "N",
+      "countryCode": "US",
+      "network": "ESPN+",
+      "sequenceNumber": 16
+     },
+     {
+      "id": 282,
+      "market": "N",
+      "countryCode": "CA",
+      "network": "SN",
+      "sequenceNumber": 107
+     },
+     {
+      "id": 281,
+      "market": "N",
+      "countryCode": "CA",
+      "network": "TVAS",
+      "sequenceNumber": 120
+     }
+    ],
+    "awayTeam": {
+     "id": 16,
+     "commonName": {
+      "default": "Blackhawks"
+     },
+     "placeName": {
+      "default": "Chicago"
+     },
+     "placeNameWithPreposition": {
+      "default": "Chicago",
+      "fr": "de Chicago"
+     },
+     "abbrev": "CHI",
+     "logo": "https://assets.nhle.com/logos/nhl/svg/CHI_light.svg",
+     "darkLogo": "https://assets.nhle.com/logos/nhl/svg/CHI_dark.svg",
+     "awaySplitSquad": false,
+     "score": 2
+    },
+    "homeTeam": {
+     "id": 59,
+     "commonName": {
+      "default": "Utah Hockey Club",
+      "fr": "Club de hockey de l'Utah"
+     },
+     "placeName": {
+      "default": "Utah"
+     },
+     "placeNameWithPreposition": {
+      "default": "Utah",
+      "fr": "de l'Utah"
+     },
+     "abbrev": "UTA",
+     "logo": "https://assets.nhle.com/logos/nhl/svg/UTA_20242025-20242025_light.svg",
+     "darkLogo": "https://assets.nhle.com/logos/nhl/svg/UTA_20242025-20242025_dark.svg",
+     "homeSplitSquad": false,
+     "score": 5
+    },
+    "periodDescriptor": {
+     "number": 3,
+     "periodType": "REG",
+     "maxRegulationPeriods": 3
+    },
+    "gameOutcome": {
+     "lastPeriodType": "REG"
+    },
+    "winningGoalie": {
+     "playerId": 8478971,
+     "firstInitial": {
+      "default": "C."
+     },
+     "lastName": {
+      "default": "Ingram"
+     }
+    },
+    "winningGoalScorer": {
+     "playerId": 8480849,
+     "firstInitial": {
+      "default": "B."
+     },
+     "lastName": {
+      "default": "Hayton"
+     }
+    },
+    "threeMinRecap": "/video/recap-blackhawks-at-utah-hockey-club-10-8-24-6363015232112",
+    "gameCenterLink": "/gamecenter/chi-vs-uta/2024/10/08/2024020005"
+   },
+   {
+    "id": 2024020016,
+    "season": 20242025,
+    "gameType": 2,
+    "gameDate": "2024-10-10",
+    "venue": {
+     "default": "UBS Arena"
+    },
+    "neutralSite": false,
+    "startTimeUTC": "2024-10-10T23:30:00Z",
+    "easternUTCOffset": "-04:00",
+    "venueUTCOffset": "-04:00",
+    "venueTimezone": "America/New_York",
+    "gameState": "OFF",
+    "gameScheduleState": "OK",
+    "tvBroadcasts": [
+     {
+      "id": 558,
+      "market": "A",
+      "countryCode": "US",
+      "network": "Utah16",
+      "sequenceNumber": 394
+     },
+     {
+      "id": 409,
+      "market": "H",
+      "countryCode": "US",
+      "network": "MSGSN",
+      "sequenceNumber": 424
+     }
+    ],
+    "awayTeam": {
+     "id": 59,
+     "commonName": {
+      "default": "Utah Hockey Club",
+      "fr": "Club de hockey de l'Utah"
+     },
+     "placeName": {
+      "default": "Utah"
+     },
+     "placeNameWithPreposition": {
+      "default": "Utah",
+      "fr": "de l'Utah"
+     },
+     "abbrev": "UTA",
+     "logo": "https://assets.nhle.com/logos/nhl/svg/UTA_20242025-20242025_light.svg",
+     "darkLogo": "https://assets.nhle.com/logos/nhl/svg/UTA_20242025-20242025_dark.svg",
+     "awaySplitSquad": false,
+     "score": 5
+    },
+    "homeTeam": {
+     "id": 2,
+     "commonName": {
+      "default": "Islanders"
+     },
+     "placeName": {
+      "default": "New York"
+     },
+     "placeNameWithPreposition": {
+      "default": "New York",
+      "fr": "de New York"
+     },
+     "abbrev": "NYI",
+     "logo": "https://assets.nhle.com/logos/nhl/svg/NYI_light.svg",
+     "darkLogo": "https://assets.nhle.com/logos/nhl/svg/NYI_dark.svg",
+     "homeSplitSquad": false,
+     "score": 4
+    },
+    "periodDescriptor": {
+     "number": 4,
+     "periodType": "OT",
+     "maxRegulationPeriods": 3
+    },
+    "gameOutcome": {
+     "lastPeriodType": "OT"
+    },
+    "winningGoalie": {
+     "playerId": 8478971,
+     "firstInitial": {
+      "default": "C."
+     },
+     "lastName": {
+      "default": "Ingram"
+     }
+    },
+    "winningGoalScorer": {
+     "playerId": 8482699,
+     "firstInitial": {
+      "default": "D."
+     },
+     "lastName": {
+      "default": "Guenther"
+     }
+    },
+    "threeMinRecap": "/video/uta-at-nyi-recap-6363102999112",
+    "gameCenterLink": "/gamecenter/uta-vs-nyi/2024/10/10/2024020016"
+   }
+  ]
+ }
+}

@@ -71,3 +71,6 @@ Captured 2026-12-24 from `www.nhl.com/scores/htmlreports/{season}/TH{game}.HTM` 
   `shiftcharts` endpoint, five fields each, to check the report against.
 
 `tests/test_fetch_failure_semantics.py` uses all three.
+- `club_schedule_trimmed.json`: `club-schedule-season/BOS/20192020` (one regular-season game and
+  Boston's three round-robin games of August 2020) and `club-schedule-season/UTA/20242025` (two
+  games) from `api-web.nhle.com`, fetched 2026-12-25. Every other game is left out; nothing else changed.
