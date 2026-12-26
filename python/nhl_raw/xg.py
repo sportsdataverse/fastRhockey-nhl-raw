@@ -2,8 +2,8 @@
 
 **v2** (``load_shot_model``, the default) is sportsdataverse-py's all-situations model. Its inputs and boosters are
 that package's own (``nhl_shot_features``, ``load_shot_quality_models``), so ``xg`` here equals ``nhl_shot_quality()``
-on the same plays. It scores every unblocked shot outside a shootout, and reads the shooter's position from the
-game's roster and shooting side from ``nhl/nhl_player_bio.parquet``.
+on the same plays. It scores every unblocked shot outside a shootout that has a location, and reads the shooter's
+position from the game's roster and shooting side from ``nhl/nhl_player_bio.parquet``.
 
 **v1** (``load_xg_models``) is a faithful Python port of fastRhockey's NHL expected-goals (xG) pipeline.
 
@@ -250,7 +250,9 @@ def _calculate_v2(pbp: pl.DataFrame, models: dict, rosters: pl.DataFrame | None)
     from sportsdataverse.nhl.nhl_shot_quality import RECENT_FROM, shot_feature_matrix
 
     boosters = models["boosters"]
-    feats = nhl_shot_features(pbp, _shooters(models["bio"], rosters))
+    shots = nhl_shot_features(pbp, _shooters(models["bio"], rosters))
+    # A shot without a location stays empty: in 2009-10 most of those are goals, so the models would read the result.
+    feats = shots.filter(pl.col("distance").is_not_null())
     scored = pl.DataFrame(schema={"event_id": pbp.schema["event_id"], "xg": pl.Float64})
     if feats.height:
         # one game is one season, so one era
@@ -260,7 +262,8 @@ def _calculate_v2(pbp: pl.DataFrame, models: dict, rosters: pl.DataFrame | None)
         scored = feats.select("event_id").with_columns(xg=pl.Series(preds))
     out = pbp.join(scored, on="event_id", how="left", maintain_order="left", validate="m:1")
     # the only unblocked shots outside a shootout that the features leave out are penalty shots
-    lone = pl.col("event_type").is_in(_UNBLOCKED) & (pl.col("period_type") != "SHOOTOUT") & pl.col("xg").is_null()
+    in_play = pl.col("event_type").is_in(_UNBLOCKED) & (pl.col("period_type") != "SHOOTOUT")
+    lone = in_play & ~pl.col("event_id").is_in(shots["event_id"].implode())
     return out.with_columns(xg=pl.when(lone).then(pl.lit(boosters["ps"], dtype=pl.Float64)).otherwise("xg"))
 
 

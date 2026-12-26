@@ -117,7 +117,7 @@ DESCRIPTION                        # fastRhockey.nhl.raw; Remotes: sportsdataver
 - **`xg` comes from shot model v2** (`nhl_raw.xg.load_shot_model`: sportsdataverse-py's inputs and boosters, so it
   equals `nhl_shot_quality()`). `--xg-model v1` is the older two-booster model that fastRhockey still scores with.
   Every published season must use the same model: changing it means rebuilding all seasons (`--from-raw`).
-  v2 needs `nhl/nhl_player_bio.parquet` in the checkout and stops without it.
+  v2 needs `nhl/nhl_player_bio.parquet` in the checkout and stops without it. A shot without a location gets no `xg`.
 - `nhl_schedule_master.parquet` is rebuilt every season run; don't hand-edit.
 - The downstream data trigger needs `SDV_GH_TOKEN` (the scrape job itself
   uses the default `GITHUB_TOKEN`). Don't swap those.

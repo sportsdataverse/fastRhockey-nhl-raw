@@ -86,6 +86,7 @@ Captured 2026-12-24 from `www.nhl.com/scores/htmlreports/{season}/TH{game}.HTM` 
 - `pbp_shifts_2012020333.json.gz`, `pbp_shifts_2023020001.json.gz`: the `pbp_raw` and `shifts` blocks of
   `nhl/json/raw/<game_id>.json`, copied 2026-12-26. The first is from the model's early era and has a shootout, the
   second is from the recent era and has a goal on a penalty shot in play.
-- `player_bio.parquet`: those two games' 80 players from `nhl/nhl_player_bio.parquet` of the same day.
+- `pbp_shifts_2009020136.json.gz`: the same two blocks of a 2009-10 game whose feed gives three goals no coordinates.
+- `player_bio.parquet`: those three games' 120 players from `nhl/nhl_player_bio.parquet` of the same day.
 - `../models_v2/`: sportsdataverse-py's `tests/fixtures/nhl_player_impact/xg_v2_models`. Boosters stopped at 40 rounds:
   they test the wiring, not the published values.

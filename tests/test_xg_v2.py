@@ -1,7 +1,7 @@
 """Shot model v2 behind the plays' ``xg``: equal to sportsdataverse-py's own scorer on real games, offline.
 
-Two games, one per era of the model: 2012020333 (2012-13, with a shootout) and 2023020001 (2023-24, a goal on
-a penalty shot in play). The boosters are sportsdataverse-py's small test set, so the values are not the published ones.
+One game per era of the model, 2012020333 (2012-13, with a shootout) and 2023020001 (2023-24, a goal on a penalty
+shot in play), and 2009020136 (2009-10), whose feed has no location for three goals. The boosters are sportsdataverse-py's small test set, so the values are not the published ones.
 """
 
 from __future__ import annotations
@@ -66,6 +66,16 @@ def test_every_shot_outside_a_shootout_is_scored(gid: int, penalty_shots: int, s
     assert df.filter(UNBLOCKED & SHOOTOUT).height == shootout
     alone = df.filter(UNBLOCKED & ~SHOOTOUT & PENALTY_SHOT)["xg"].to_list()
     assert alone == [model["boosters"]["ps"]] * penalty_shots
+
+
+def test_a_goal_without_a_location_stays_empty(model: dict) -> None:
+    """2009020136 has three goals the feed gives no location. They are not penalty shots, and get no value at all."""
+    df = _build(2009020136, model)
+    shots = df.filter(UNBLOCKED & ~SHOOTOUT)
+    empty = shots.filter(pl.col("xg").is_null())
+    assert empty["event_type"].to_list() == ["GOAL"] * 3
+    assert empty["x_fixed"].null_count() == empty.height == shots["x_fixed"].null_count()
+    assert (shots.height, shots["xg"].count()) == (57, 54)
 
 
 def test_the_games_roster_wins_over_the_index_for_position() -> None:
