@@ -80,3 +80,12 @@ Captured 2026-12-24 from `www.nhl.com/scores/htmlreports/{season}/TH{game}.HTM` 
 - `club_schedule_trimmed.json`: `club-schedule-season/BOS/20192020` (one regular-season game and
   Boston's three round-robin games of August 2020) and `club-schedule-season/UTA/20242025` (two
   games) from `api-web.nhle.com`, fetched 2026-12-25. Every other game is left out; nothing else changed.
+
+## Shot model v2 (`tests/test_xg_v2.py`)
+
+- `pbp_shifts_2012020333.json.gz`, `pbp_shifts_2023020001.json.gz`: the `pbp_raw` and `shifts` blocks of
+  `nhl/json/raw/<game_id>.json`, copied 2026-12-26. The first is from the model's early era and has a shootout, the
+  second is from the recent era and has a goal on a penalty shot in play.
+- `player_bio.parquet`: those two games' 80 players from `nhl/nhl_player_bio.parquet` of the same day.
+- `../models_v2/`: sportsdataverse-py's `tests/fixtures/nhl_player_impact/xg_v2_models`. Boosters stopped at 40 rounds:
+  they test the wiring, not the published values.

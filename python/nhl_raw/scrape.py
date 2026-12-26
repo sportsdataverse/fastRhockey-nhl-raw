@@ -297,7 +297,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--models",
         default=None,
-        help="dir with xg_model_{5v5,st}.json (+ meta); omit to download the canonical models on first use",
+        help="dir holding the shot model's files; omit to download the released models on first use",
+    )
+    ap.add_argument(
+        "--xg-model",
+        choices=("v2", "v1"),
+        default="v2",
+        help="shot model behind xg. Published seasons must all use one: change it only with a full rebuild",
     )
     ap.add_argument("--no-xg", action="store_true", help="skip xG (no model download / computation)")
     ap.add_argument("--no-rescrape", action="store_true", help="season mode: skip games already on disk")
@@ -312,9 +318,10 @@ def main(argv: list[str] | None = None) -> int:
 
     xg = None
     if not args.no_xg:
-        from nhl_raw.xg import load_xg_models
+        from nhl_raw.xg import load_shot_model, load_xg_models
 
-        xg = load_xg_models(args.models)  # args.models=None -> download-on-first-use
+        # args.models=None -> download-on-first-use
+        xg = (load_shot_model if args.xg_model == "v2" else load_xg_models)(args.models)
 
     if args.game_id is not None:
         try:
