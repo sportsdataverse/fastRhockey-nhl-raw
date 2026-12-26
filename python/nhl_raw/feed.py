@@ -867,7 +867,7 @@ def build_pbp(
 
     parse → fix coordinates → shot metrics → shift integration (on-ice + strength) →
     score LOCF → period type → event-player names → descriptions → finalize → xG
-    (when ``xg`` models are supplied via ``nhl_raw.xg.load_xg_models``).
+    (when ``xg`` models are supplied via ``nhl_raw.xg.load_shot_model`` or ``load_xg_models``).
     """
     home, away = pbp_raw.get("homeTeam", {}) or {}, pbp_raw.get("awayTeam", {}) or {}
     home_abbr, away_abbr = home.get("abbrev"), away.get("abbrev")
@@ -924,7 +924,7 @@ def build_pbp(
     if xg is not None:
         from nhl_raw.xg import calculate_xg
 
-        df = calculate_xg(df, xg)
+        df = calculate_xg(df, xg, rosters)
     return _integral_to_int64(df)
 
 

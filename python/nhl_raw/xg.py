@@ -1,4 +1,11 @@
-"""Faithful Python port of fastRhockey's NHL expected-goals (xG) pipeline.
+"""Expected goals for the plays: the second shot model by default, the first on request.
+
+**v2** (``load_shot_model``, the default) is sportsdataverse-py's all-situations model. Its inputs and boosters are
+that package's own (``nhl_shot_features``, ``load_shot_quality_models``), so ``xg`` here equals ``nhl_shot_quality()``
+on the same plays. It scores every unblocked shot outside a shootout, and reads the shooter's position from the
+game's roster and shooting side from ``nhl/nhl_player_bio.parquet``.
+
+**v1** (``load_xg_models``) is a faithful Python port of fastRhockey's NHL expected-goals (xG) pipeline.
 
 Canonical R source: ``fastRhockey/R/helpers_nhl.R`` — ``helper_nhl_prepare_xg_data``
 and ``helper_nhl_calculate_xg`` (the feature recipe + three-model prediction), plus
@@ -207,6 +214,56 @@ def load_xg_models(model_dir: str | Path | None = None) -> dict:
     return {"m5v5": b5, "mst": bst, "feats_5v5": b5.feature_names, "feats_st": bst.feature_names, "ps": ps}
 
 
+#: The committed player index (stage 02): ``player_id``, ``shoots_catches``, ``position_code``.
+PLAYER_BIO = Path(__file__).resolve().parents[2] / "nhl" / "nhl_player_bio.parquet"
+
+
+def load_shot_model(model_dir: str | Path | None = None, player_bio: str | Path | None = None) -> dict:
+    """Load the second shot model (v2) and the players' shooting sides for ``calculate_xg``.
+
+    ``model_dir=None`` reads the ``nhl_xg_models`` release through sportsdataverse-py's checked cache. A missing
+    player index raises: without it every shot would be scored as if nobody knew who took it."""
+    from sportsdataverse.nhl import load_shot_quality_models
+
+    bio = pl.read_parquet(player_bio or PLAYER_BIO, columns=["player_id", "shoots_catches", "position_code"])
+    return {
+        "version": "v2",
+        "boosters": load_shot_quality_models(model_dir),
+        "bio": bio.with_columns(pl.col("player_id").cast(pl.Int64)),
+    }
+
+
+def _shooters(bio: pl.DataFrame, rosters: pl.DataFrame | None) -> pl.DataFrame:
+    """The index, with the position each player held in this game where the game's roster gives one."""
+    if rosters is None or rosters.height == 0:
+        return bio
+    game = rosters.select("player_id", _game="position_code").drop_nulls().unique("player_id", keep="first")
+    return bio.join(game, on="player_id", how="full", coalesce=True).select(
+        "player_id", "shoots_catches", position_code=pl.coalesce("_game", "position_code")
+    )
+
+
+def _calculate_v2(pbp: pl.DataFrame, models: dict, rosters: pl.DataFrame | None) -> pl.DataFrame:
+    """``nhl_shot_quality()``'s ``xg`` for one game, with boosters loaded once per run instead of once per game."""
+    import xgboost as xgb
+    from sportsdataverse.nhl import nhl_shot_features
+    from sportsdataverse.nhl.nhl_shot_quality import RECENT_FROM, shot_feature_matrix
+
+    boosters = models["boosters"]
+    feats = nhl_shot_features(pbp, _shooters(models["bio"], rosters))
+    scored = pl.DataFrame(schema={"event_id": pbp.schema["event_id"], "xg": pl.Float64})
+    if feats.height:
+        # one game is one season, so one era
+        era = "recent" if feats["season_end"][0] >= RECENT_FROM else "early"
+        x, names = shot_feature_matrix(feats)
+        preds = boosters[("goal", era)].predict(xgb.DMatrix(x, feature_names=names)).astype(float)
+        scored = feats.select("event_id").with_columns(xg=pl.Series(preds))
+    out = pbp.join(scored, on="event_id", how="left", maintain_order="left", validate="m:1")
+    # the only unblocked shots outside a shootout that the features leave out are penalty shots
+    lone = pl.col("event_type").is_in(_UNBLOCKED) & (pl.col("period_type") != "SHOOTOUT") & pl.col("xg").is_null()
+    return out.with_columns(xg=pl.when(lone).then(pl.lit(boosters["ps"], dtype=pl.Float64)).otherwise("xg"))
+
+
 def _norm_secondary_type() -> pl.Expr:
     e = pl.col("secondary_type")
     expr = pl.when(e.is_null()).then(None)
@@ -300,8 +357,13 @@ def prepare_xg_data(pbp: pl.DataFrame) -> pl.DataFrame:
     return df.with_columns(**onehots)
 
 
-def calculate_xg(pbp: pl.DataFrame, models: dict) -> pl.DataFrame:
-    """Port of ``helper_nhl_calculate_xg`` — predict per strength state, join xG back by event_id."""
+def calculate_xg(pbp: pl.DataFrame, models: dict, rosters: pl.DataFrame | None = None) -> pl.DataFrame:
+    """Add ``xg`` to one game's plays with the models given: ``load_shot_model()`` (v2) or ``load_xg_models()`` (v1).
+
+    ``rosters`` (``parse_game_rosters``) gives v2 the shooters' positions. v1 is a port of
+    ``helper_nhl_calculate_xg``: predict per strength state, join xG back by event_id."""
+    if models.get("version") == "v2":
+        return _calculate_v2(pbp, models, rosters)
     import xgboost as xgb
 
     prep = prepare_xg_data(pbp)
