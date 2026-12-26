@@ -216,6 +216,7 @@ def parse_plays(
         home_score=pl.col("details.homeScore").cast(pl.Int64, strict=False),
         away_score=pl.col("details.awayScore").cast(pl.Int64, strict=False),
         event_owner_team_id=pl.col("details.eventOwnerTeamId").cast(pl.Int64, strict=False),
+        feed_owner_team_id=pl.col("details.eventOwnerTeamId").cast(pl.Int64, strict=False),
     )
 
     # ----- event owner team -> abbr / type -----
@@ -810,8 +811,42 @@ _PREFERRED = [
 ]
 _DROP_RE = re.compile(
     r"^(details\.|periodDescriptor\.|typeDescKey|typeCode$|situationCode$|sortOrder$|eventId$"
-    r"|homeTeamDefendingSide$|timeInPeriod$|timeRemaining$|event_owner_team_id$|event_player_4)"
+    r"|homeTeamDefendingSide$|timeInPeriod$|timeRemaining$|feed_owner_team_id$|event_player_4)"
 )
+
+
+# The feed's own fields, kept as it sends them so the microstat tables (faceoff, penalty, zone
+# and expected-assist values) can be built from the release instead of one request a game.
+# On a blocked shot ``event_owner_team_id`` is the SHOOTER's team, but ``event_team_abbr`` is the
+# blocking team and the feed gives ``zone_code`` from the blocking team's side ("D").
+# ``home_team_defending_side`` starts in 2019-20. ``sort_order`` is the feed's play order:
+# rows here are sorted by clock and event kind, which can swap plays in the same second.
+_FEED_FIELDS: dict[str, tuple[str, pl.DataType]] = {
+    "zone_code": ("details.zoneCode", pl.Utf8),
+    "situation_code": ("situationCode", pl.Utf8),
+    "event_owner_team_id": ("feed_owner_team_id", pl.Int64),
+    "home_team_defending_side": ("homeTeamDefendingSide", pl.Utf8),
+    "winning_player_id": ("details.winningPlayerId", pl.Int64),
+    "losing_player_id": ("details.losingPlayerId", pl.Int64),
+    "penalty_type_code": ("details.typeCode", pl.Utf8),
+    "shot_type": ("details.shotType", pl.Utf8),
+    "sort_order": ("sortOrder", pl.Int64),
+}
+
+
+def add_feed_fields(pbp: pl.DataFrame, home_id: int, away_id: int) -> pl.DataFrame:
+    """Append ``_FEED_FIELDS`` and both teams' ids; a field the game's feed lacks is null.
+
+    A shift ``CHANGE`` row is not a play of the feed, so only the two team ids are set on it.
+    """
+    return pbp.with_columns(
+        home_team_id=pl.lit(home_id, dtype=pl.Int64),
+        away_team_id=pl.lit(away_id, dtype=pl.Int64),
+        **{
+            name: (pl.col(src) if src in pbp.columns else pl.lit(None)).cast(dtype)
+            for name, (src, dtype) in _FEED_FIELDS.items()
+        },
+    )
 
 
 def finalize_columns(pbp: pl.DataFrame) -> pl.DataFrame:
@@ -883,6 +918,7 @@ def build_pbp(
         home_abbr=pl.lit(home_abbr),
         away_abbr=pl.lit(away_abbr),
     )
+    df = add_feed_fields(df, home.get("id"), away.get("id"))
     df = finalize_columns(df)
 
     if xg is not None:
