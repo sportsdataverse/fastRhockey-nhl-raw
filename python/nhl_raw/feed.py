@@ -643,7 +643,8 @@ def integrate_shifts(
     # R subsets the shift rows to the PBP's columns (`shifts[, names(pbp)]`) before
     # bind_rows, so shift-only fields (the CHANGE rows' `event_team`) never reach the
     # output; diagonal_relaxed alone would carry them through as new columns.
-    shifts = shifts.select([c for c in shifts.columns if c in pbp.columns or c in needed])
+    # A shift did not come from the play feed. Never take its identity from a shift payload.
+    shifts = shifts.select([c for c in shifts.columns if c != "source_event_id" and (c in pbp.columns or c in needed)])
     # Bind pbp (API order) then shifts; stable tiebreak via the bound index (R's bind_rows + arrange).
     bound = (
         pl.concat([pbp, shifts], how="diagonal_relaxed")
@@ -858,23 +859,54 @@ def finalize_columns(pbp: pl.DataFrame) -> pl.DataFrame:
     return pbp.select(available + remaining)
 
 
+def _source_event_ids(plays: list[dict], game_id: int) -> pl.Series:
+    """Check the feed before pandas can coerce mixed integers, nulls and floats."""
+    if not isinstance(plays, list):
+        raise ValueError(f"{game_id}: expected an NHL plays list")
+    ids: list[int] = []
+    seen: set[int] = set()
+    for row, play in enumerate(plays):
+        if not isinstance(play, dict):
+            raise ValueError(f"{game_id} play {row}: expected an NHL play object")
+        value = play.get("eventId")
+        if type(value) is not int or not 0 < value < 2**63:
+            raise ValueError(f"{game_id} play {row}: missing or invalid eventId, expected a positive Int64")
+        if value in seen:
+            raise ValueError(f"{game_id} play {row}: duplicate eventId {value}")
+        seen.add(value)
+        ids.append(value)
+    return pl.Series("source_event_id", ids, dtype=pl.Int64)
+
+
 def build_pbp(
     pbp_raw: dict,
     game_id: int,
     shifts: list[dict] | None = None,
     include_shifts: bool = True,
     xg: object | None = None,
+    *,
+    include_source_event_id: bool = False,
 ) -> pl.DataFrame:
     """Build the enriched PBP frame from the raw api-web play-by-play payload (+ shifts).
 
     parse → fix coordinates → shot metrics → shift integration (on-ice + strength) →
     score LOCF → period type → event-player names → descriptions → finalize → xG
     (when ``xg`` models are supplied via ``nhl_raw.xg.load_shot_model`` or ``load_xg_models``).
+
+    Opt in to ``source_event_id`` to retain the game's NHL ``eventId`` on each feed play.
+    Missing, malformed or duplicate feed IDs fail this mode. Inserted line changes carry null.
+    The published ``event_id`` and ``event_idx`` remain zero-based row numbers in both modes.
     """
+    plays = pbp_raw.get("plays") or []
+    source_ids = None
+    if include_source_event_id:
+        if pbp_raw.get("id") != game_id:
+            raise ValueError(f"{game_id}: missing or mismatched NHL game id")
+        source_ids = _source_event_ids(pbp_raw.get("plays"), game_id)
     home, away = pbp_raw.get("homeTeam", {}) or {}, pbp_raw.get("awayTeam", {}) or {}
     home_abbr, away_abbr = home.get("abbrev"), away.get("abbrev")
     df = parse_plays(
-        pbp_raw.get("plays") or [],
+        plays,
         home_abbr,
         away_abbr,
         home.get("id"),
@@ -882,6 +914,11 @@ def build_pbp(
         int(game_id),
         str(pbp_raw.get("season")),
     )
+    if source_ids is not None:
+        # parse_plays preserves API order. Attach before the shift join and same-clock sort.
+        if df.height != len(source_ids) or (df.height and df["eventId"].to_list() != source_ids.to_list()):
+            raise ValueError(f"{game_id}: eventId changed while parsing the feed")
+        df = df.with_columns(source_ids)
     if df.height == 0:
         return df
     df = fix_coordinates(df, home_abbr, away_abbr)

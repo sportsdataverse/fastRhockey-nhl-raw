@@ -76,6 +76,18 @@ The files are committed here. This repository publishes no releases. A season is
 | `nhl/nhl_player_bio.parquet` | Player details from those files, in one table |
 | `nhl/pregame/` | Probable goalies and injuries before each game |
 
+### **Checking native play IDs offline**
+
+Python callers of `nhl_raw.feed.build_pbp` and `nhl_raw.scrape.build_final_from_responses` can pass
+`include_source_event_id=True` to keep the NHL's original `eventId` in a separate nullable Int64
+column, `source_event_id`. Pair it with `game_id`. The parser checks the game ID and requires distinct
+positive signed 64-bit integer IDs for feed plays. Inserted shift changes have no NHL play ID and get
+null. The existing `event_idx` and `event_id` still count rows after shifts are interleaved.
+
+The scraper leaves this option off. The NHL data producer rejects fields outside its published schema.
+Keep the option off for production until fastRhockey's R parser, the season schema and database consumers
+are ready together and the historical release is approved. This option alone does not change existing files.
+
 ### **Pregame snapshots**
 
 Probable goalies and injuries are only ever shown as they stand now, so what was known before a game is gone once it is
