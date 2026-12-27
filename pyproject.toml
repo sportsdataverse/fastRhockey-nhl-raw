@@ -22,7 +22,7 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.6",
 ]
-xg = ["xgboost>=2.0", "numpy>=1.26"]
+xg = ["xgboost>=3.1", "numpy>=1.26"]
 
 [tool.pytest.ini_options]
 pythonpath = ["python"]
