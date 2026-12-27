@@ -57,12 +57,13 @@ def build_final_from_responses(
     game_id: int,
     *,
     xg: object | None = None,
+    include_source_event_id: bool = False,
 ) -> dict | None:
-    """Port of ``build_final_json`` — raw keys + enriched PBP/rosters/boxscore overlays."""
+    """Build the enriched payload. Only explicit callers can opt in to the NHL source event ID."""
     if pbp_raw is None:
         return None
     final = dict(assemble_raw(pbp_raw, box_raw, landing, rail, shifts))
-    pbp = build_pbp(pbp_raw, int(game_id), shifts=shifts, xg=xg)
+    pbp = build_pbp(pbp_raw, int(game_id), shifts=shifts, xg=xg, include_source_event_id=include_source_event_id)
     final["all_plays"] = pbp.to_dicts() if pbp.height else []
     final["game_info"] = feed_game_info(pbp_raw, game_id)
     final["rosters"] = parse_game_rosters(pbp_raw).to_dicts()
