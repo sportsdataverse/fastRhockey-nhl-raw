@@ -90,3 +90,8 @@ Captured 2026-12-24 from `www.nhl.com/scores/htmlreports/{season}/TH{game}.HTM` 
 - `player_bio.parquet`: those three games' 120 players from `nhl/nhl_player_bio.parquet` of the same day.
 - `../models_v2/`: sportsdataverse-py's `tests/fixtures/nhl_player_impact/xg_v2_models`. Boosters stopped at 40 rounds:
   they test the wiring, not the published values.
+
+## A shift listed twice (`tests/test_doubled_shift.py`)
+
+- `pbp_shifts_2026020101.json.gz`: the `pbp_raw` and `shifts` blocks of `nhl/json/raw/2026020101.json`, copied
+  2026-12-26. The league's chart had a home player's shift twice with different ends when it was read.

@@ -520,8 +520,10 @@ def _uniq(seq: list) -> list:
 def build_onice_matrix(pbp: pl.DataFrame, rosters: pl.DataFrame, home_abbr: str, away_abbr: str) -> pl.DataFrame:
     """Port of ``.build_onice_matrix`` — per-player ``cumsum(on) - cumsum(off)`` over CHANGE rows.
 
-    ``ids_on``/``ids_off`` are ``", "``-joined 7-digit ids; substring containment (R
-    ``grepl(fixed=TRUE)``) is safe because a 7-digit id cannot span the separator. Goalies
+    ``ids_on``/``ids_off`` are ``", "``-joined 7-digit ids; counting substrings is safe because a 7-digit id cannot
+    span the separator. Every listing counts, not just the first: where the league's chart lists a shift twice with
+    another start or end, one row names the player once and another twice. R's ``grepl`` counts each row once, which
+    left such a player on or off the ice to the end of the game (394 games, 2014-15 to 2026-27). Goalies
     (``position_code == "G"``) are pulled out of the skater slots into ``*_goalie_id``.
     """
     home_r = rosters.filter(pl.col("team_abbr") == home_abbr)
@@ -538,8 +540,8 @@ def build_onice_matrix(pbp: pl.DataFrame, rosters: pl.DataFrame, home_abbr: str,
         out = {}
         for pid in players:
             ps = str(pid)
-            on = np.fromiter((ps in s for s in ids_on), dtype=int, count=n)
-            off = np.fromiter((ps in s for s in ids_off), dtype=int, count=n)
+            on = np.fromiter((s.count(ps) for s in ids_on), dtype=int, count=n)
+            off = np.fromiter((s.count(ps) for s in ids_off), dtype=int, count=n)
             out[pid] = np.clip(np.cumsum(on) - np.cumsum(off), 0, 1)
         return out
 
