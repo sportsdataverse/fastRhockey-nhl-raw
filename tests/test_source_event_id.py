@@ -113,3 +113,22 @@ def test_float_game_id_is_not_the_native_key():
     payload["id"] = float(payload["id"])
     with pytest.raises(ValueError, match="game id"):
         build_pbp(payload, 2024020001, include_source_event_id=True)
+
+
+@pytest.mark.parametrize("block", ["plays", "shifts"])
+def test_legacy_null_rows_are_preserved(block):
+    raw = capture()
+    payload, shifts = raw["pbp_raw"], raw["shifts"]
+    rows = payload["plays"] if block == "plays" else shifts
+    rows[1] = None
+    expected = build_pbp(payload, 2024020001, shifts=shifts)
+    assert expected.height == len(payload["plays"]) + len(shifts)
+    rows[0]["source_event_id"] = payload["plays"][2]["eventId"]
+    assert build_pbp(payload, 2024020001, shifts=shifts).equals(expected)
+    if block == "plays":
+        with pytest.raises(ValueError, match="play object"):
+            build_pbp(payload, 2024020001, shifts=shifts, include_source_event_id=True)
+    else:
+        checked = build_pbp(payload, 2024020001, shifts=shifts, include_source_event_id=True)
+        assert checked["source_event_id"].null_count() == len(shifts)
+        assert checked.drop("source_event_id").equals(expected)

@@ -133,9 +133,13 @@ def _event_label_expr() -> pl.Expr:
 
 def _without_source_event_id(rows: list[dict]) -> list[dict]:
     """Reserve this output column before inference, without changing the cached inputs."""
-    if not any("source_event_id" in row for row in rows):
-        return rows
-    return [{k: v for k, v in row.items() if k != "source_event_id"} for row in rows]
+    # Keep null entries for the legacy parsers, including when another row supplied the key.
+    return [
+        {k: v for k, v in row.items() if k != "source_event_id"}
+        if isinstance(row, dict) and "source_event_id" in row
+        else row
+        for row in rows
+    ]
 
 
 def parse_plays(
