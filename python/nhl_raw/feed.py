@@ -131,13 +131,20 @@ def _event_label_expr() -> pl.Expr:
     return expr.otherwise(pl.col("event_type")).alias("event")
 
 
+def _without_source_event_id(rows: list[dict]) -> list[dict]:
+    """Reserve this output column before inference, without changing the cached inputs."""
+    if not any("source_event_id" in row for row in rows):
+        return rows
+    return [{k: v for k, v in row.items() if k != "source_event_id"} for row in rows]
+
+
 def parse_plays(
     plays: list[dict], home_abbr: str, away_abbr: str, home_id: int, away_id: int, game_id: int, season: str
 ) -> pl.DataFrame:
     """Port of ``.parse_plays`` — the deterministic, shift-independent event parse."""
     if not plays:
         return pl.DataFrame()
-    df = pl.from_pandas(pd.json_normalize(plays, sep="."))
+    df = pl.from_pandas(pd.json_normalize(_without_source_event_id(plays), sep="."))
     if df.height == 0:
         return pl.DataFrame()
 
@@ -626,7 +633,7 @@ def integrate_shifts(
     """Port of ``.integrate_shifts`` — interleave shift CHANGE rows, build on-ice + strength."""
     if not shifts_list:
         return pbp
-    shifts = pl.DataFrame(shifts_list, infer_schema_length=None)
+    shifts = pl.DataFrame(_without_source_event_id(shifts_list), infer_schema_length=None)
     needed = [
         "event_type",
         "period",
@@ -643,8 +650,7 @@ def integrate_shifts(
     # R subsets the shift rows to the PBP's columns (`shifts[, names(pbp)]`) before
     # bind_rows, so shift-only fields (the CHANGE rows' `event_team`) never reach the
     # output; diagonal_relaxed alone would carry them through as new columns.
-    # A shift did not come from the play feed. Never take its identity from a shift payload.
-    shifts = shifts.select([c for c in shifts.columns if c != "source_event_id" and (c in pbp.columns or c in needed)])
+    shifts = shifts.select([c for c in shifts.columns if c in pbp.columns or c in needed])
     # Bind pbp (API order) then shifts; stable tiebreak via the bound index (R's bind_rows + arrange).
     bound = (
         pl.concat([pbp, shifts], how="diagonal_relaxed")
@@ -859,7 +865,7 @@ def finalize_columns(pbp: pl.DataFrame) -> pl.DataFrame:
     return pbp.select(available + remaining)
 
 
-def _source_event_ids(plays: list[dict], game_id: int) -> pl.Series:
+def _source_event_ids(plays: object, game_id: int) -> pl.Series:
     """Check the feed before pandas can coerce mixed integers, nulls and floats."""
     if not isinstance(plays, list):
         raise ValueError(f"{game_id}: expected an NHL plays list")
@@ -900,7 +906,7 @@ def build_pbp(
     plays = pbp_raw.get("plays") or []
     source_ids = None
     if include_source_event_id:
-        if pbp_raw.get("id") != game_id:
+        if type(pbp_raw.get("id")) is not int or pbp_raw["id"] != game_id:
             raise ValueError(f"{game_id}: missing or mismatched NHL game id")
         source_ids = _source_event_ids(pbp_raw.get("plays"), game_id)
     home, away = pbp_raw.get("homeTeam", {}) or {}, pbp_raw.get("awayTeam", {}) or {}

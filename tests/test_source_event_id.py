@@ -92,3 +92,24 @@ def test_without_shifts():
     payload = json.loads((FIX / "plays_2012020300.json").read_bytes())
     frame = build_pbp(payload, 2012020300, include_shifts=False, include_source_event_id=True)
     assert frame["source_event_id"].to_list() == [p["eventId"] for p in payload["plays"]]
+
+
+def test_reserved_column_cannot_enter_either_mode():
+    raw = capture()
+    payload, shifts = raw["pbp_raw"], raw["shifts"]
+    legacy = build_pbp(payload, 2024020001, shifts=shifts)
+    checked = build_pbp(payload, 2024020001, shifts=shifts, include_source_event_id=True)
+    # Mixed shapes must never reach pandas or Polars inference.
+    for rows in (payload["plays"], shifts):
+        rows[0]["source_event_id"] = payload["plays"][1]["eventId"]
+        rows[1]["source_event_id"] = payload["homeTeam"]
+    assert build_pbp(payload, 2024020001, shifts=shifts).equals(legacy)
+    assert build_pbp(payload, 2024020001, shifts=shifts, include_source_event_id=True).equals(checked)
+    assert payload["plays"][1]["source_event_id"] == shifts[1]["source_event_id"] == payload["homeTeam"]
+
+
+def test_float_game_id_is_not_the_native_key():
+    payload = capture()["pbp_raw"]
+    payload["id"] = float(payload["id"])
+    with pytest.raises(ValueError, match="game id"):
+        build_pbp(payload, 2024020001, include_source_event_id=True)
