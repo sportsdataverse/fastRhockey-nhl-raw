@@ -87,7 +87,8 @@ null. The existing `event_idx` and `event_id` still count rows after shifts are 
 The scraper leaves this option off, so the stored games and the released files have no such column. Everything
 that reads them is ready: fastRhockey and sportsdataverse-py have the same option, fastRhockey-nhl-data writes
 the column once every play of a season has it and stops if only some do, and the database adds a new column by
-itself. Turning it on means building all 18 seasons again and releasing them together, which needs approval.
+itself. Turning it on means passing the option through `scrape.py`'s download and rebuild functions, then building all 18
+seasons again and releasing them together, which needs approval.
 
 ### **Pregame snapshots**
 
