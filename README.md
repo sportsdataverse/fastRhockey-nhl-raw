@@ -84,9 +84,11 @@ column, `source_event_id`. Pair it with `game_id`. The parser checks the game ID
 positive signed 64-bit integer IDs for feed plays. Inserted shift changes have no NHL play ID and get
 null. The existing `event_idx` and `event_id` still count rows after shifts are interleaved.
 
-The scraper leaves this option off. The NHL data producer rejects fields outside its published schema.
-Keep the option off for production until fastRhockey's R parser, the season schema and database consumers
-are ready together and the historical release is approved. This option alone does not change existing files.
+The scraper leaves this option off, so the stored games and the released files have no such column. Everything
+that reads them is ready: fastRhockey and sportsdataverse-py have the same option, fastRhockey-nhl-data writes
+the column once every play of a season has it and stops if only some do, and the database adds a new column by
+itself. Turning it on means passing the option through `scrape.py`'s download and rebuild functions, then building all 18
+seasons again and releasing them together, which needs approval.
 
 ### **Pregame snapshots**
 
