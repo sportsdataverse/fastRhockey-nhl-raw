@@ -1,6 +1,3 @@
-From https://github.com/sportsdataverse/fastRhockey-nhl-raw
-   5aff25fc8d..5529de788e  main       -> origin/main
- * [new branch]            claude/project-thread-tmfsh1 -> origin/claude/project-thread-tmfsh1
-season 2027: {'season': 2027, 'completed': 636, 'to_scrape': 11, 'scraped': 11, 'failed': 0, 'absent': 0}
+season 2027: {'season': 2027, 'completed': 641, 'to_scrape': 5, 'scraped': 5, 'failed': 0, 'absent': 0}
 schedule master: 23252 rows -> nhl/nhl_schedule_master.parquet
 pushed: NHL Raw Updated (Start: 2027 End: 2027) (attempt 1)
